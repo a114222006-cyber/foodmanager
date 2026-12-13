@@ -40,6 +40,21 @@ FORMS = {"unknown": "未知／待確認", "fresh_whole": "完整新鮮蔬果",
          "raw_shell": "帶殼生雞蛋", "hard_boiled": "全熟水煮蛋",
          "raw_ground": "新鮮生絞肉", "raw_cut": "新鮮牛／羊／豬整塊生肉",
          "ripening": "熟成中香蕉"}
+# UI 顯示四種加工分類；原本專家規則使用的細部狀態仍獨立保存。
+PROCESSING_CATEGORIES = {
+    "raw": "生鮮未處理",
+    "prepared": "已前處理 / 半成品",
+    "ready": "熟食 / 即食",
+    "dry": "乾貨與調味品",
+}
+CATEGORY_FORMS = {
+    "raw": ("fresh_whole", "raw_shell", "ripening"),
+    "prepared": ("raw_ground", "raw_cut"),
+    "ready": ("hard_boiled",),
+    "dry": (),
+}
+FORM_CATEGORY = {form:category for category, forms in CATEGORY_FORMS.items() for form in forms}
+
 MODEL_CODES = {"apple": "蘋果", "egg": "雞蛋", "lemon": "檸檬", "onion": "洋蔥", "tomato": "番茄"}
 STATIC = {"/": ("index.html","text/html; charset=utf-8"), "/style.css": ("style.css","text/css; charset=utf-8"),
           "/app.js": ("app.js","text/javascript; charset=utf-8")}
@@ -121,6 +136,9 @@ class FoodManager:
         for item in result["items"]:
             item["source"] = meta[item["id"]].get("source","manual")
             item["barcode"] = meta[item["id"]].get("barcode","")
+            # 舊資料沒有加工分類時，以原先已確認的細部狀態相容顯示。
+            item["processing_state"] = meta[item["id"]].get(
+                "processing_state", FORM_CATEGORY.get(item["form"], "unknown"))
         return result
 
     def saved_reasoning(self, result):
@@ -142,7 +160,12 @@ class FoodManager:
         code,name = self.normalize_food(raw.get("food",""))
         form = raw.get("form","unknown")
         if form not in FORMS:
+            raise ValueError("請選擇有效的效期推論細項")
+        processing_state = raw.get("processing_state", FORM_CATEGORY.get(form, "unknown"))
+        if not isinstance(processing_state,str) or processing_state not in {*PROCESSING_CATEGORIES,"unknown"}:
             raise ValueError("請選擇有效的加工狀態")
+        if form != "unknown" and form not in CATEGORY_FORMS.get(processing_state,()):
+            raise ValueError("加工狀態與效期推論細項不一致，請重新確認")
         compartment = raw.get("compartment")
         if compartment not in COMPARTMENT_STORAGE:
             raise ValueError("請選擇有效的存放格")
@@ -165,7 +188,8 @@ class FoodManager:
         temp = raw.get("temperature_c")
         if temp is not None and (type(temp) not in (int,float) or not math.isfinite(temp) or not -60 <= temp <= 80):
             raise ValueError("溫度須為 -60 至 80°C 間數值或留空")
-        row = {"id":item_id,"food":name,"form":form,"quantity":quantity,"unit":unit,
+        row = {"id":item_id,"food":name,"form":form,"processing_state":processing_state,
+               "quantity":quantity,"unit":unit,
                "storage":COMPARTMENT_STORAGE[compartment],"compartment":compartment,
                "stored_on":stored_on.isoformat(),"temperature_c":temp,"proper_storage":proper,
                "source":source}
@@ -193,11 +217,20 @@ class FoodManager:
         return result
 
     def remove_item(self, item_id):
+        return self.remove_items([item_id])
+
+    def remove_items(self, item_ids):
+        """只刪除指定批次；全部驗證後才更新，避免部分刪除。"""
+        if not isinstance(item_ids,list) or not 1 <= len(item_ids) <= 150:
+            raise ValueError("請勾選至少一個食材批次")
+        if any(not isinstance(item_id,str) or not item_id for item_id in item_ids):
+            raise ValueError("食材批次 ID 無效")
+        selected = set(item_ids)
         state = self.state()
-        new = [x for x in state["items"] if x["id"] != item_id]
-        if len(new)==len(state["items"]):
-            raise ValueError("此食材批次不存在")
-        state["items"] = new
+        existing = {x["id"] for x in state["items"]}
+        if not selected <= existing:
+            raise ValueError("部分食材批次已不存在，請重新整理庫存")
+        state["items"] = [x for x in state["items"] if x["id"] not in selected]
         result = self.run_reasoning(state)
         write_json(self.state_file,state)
         self.saved_reasoning(result)
@@ -273,6 +306,7 @@ class FoodManager:
             if k not in self.names:
                 foods.append({"code":k,"name":v.get("name",k),"unit":v["unit"]})
         return {"date":self.today(),"foods":foods,"forms":FORMS,
+                "processing_categories":PROCESSING_CATEGORIES,"category_forms":CATEGORY_FORMS,
                 "compartments":list(COMPARTMENT_STORAGE),"rule_count":len(self.bank["rules"]),
                 "recipe_count":len(recipes["recipes"]),"recipe_note":recipes.get("description",""),
                 "svm_dependencies":all(has_module(x) for x in ("cv2","numpy","pandas","sklearn","joblib")),
@@ -332,6 +366,7 @@ class FoodManager:
                     return self.recipe_data()
             if method=="POST":
                 if path=="/api/items":return self.update_item(body)
+                if path=="/api/items/bulk-delete":return self.remove_items(body.get("ids"))
                 if path=="/api/reset":return self.reset(body.get("mode"))
                 if path=="/api/search":return self.search(body)
                 if path=="/api/scan":return self.scan_image(body)
