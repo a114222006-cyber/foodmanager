@@ -6,6 +6,7 @@
 <title>食在不浪費｜AI FoodManager</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
+<style>input[data-select-item],#select-all-items{width:20px;height:20px;accent-color:#496b43;cursor:pointer;vertical-align:middle}</style>
 </head>
 <body>
 <div class="shell">
@@ -52,7 +53,8 @@
       <div class="page-heading"><div><span class="eyebrow">MY INVENTORY</span><h1>食材庫存</h1><p>以獨立批次保存數量與日期，避免把不同效期的食材混為一筆。</p></div><button class="button primary" data-go="add">＋ 新增批次</button></div>
       <div class="panel">
         <div class="toolbar"><label class="search-field">⌕ <input id="inventory-search" type="search" placeholder="搜尋食材或批次 ID"></label><select id="inventory-filter" aria-label="庫存篩選"><option value="all">全部狀態</option><option value="near">即期</option><option value="expired">已達估算期限</option><option value="unknown">資料不足</option></select><select id="compartment-filter" aria-label="分區篩選"><option value="all">全部分區</option></select><span id="inventory-count" class="muted"></span></div>
-        <div class="table-scroll"><table><thead><tr><th>食材 / 批次</th><th>數量</th><th>存放格</th><th>放入日期</th><th>估算剩餘</th><th>狀態 / 提醒</th><th>操作</th></tr></thead><tbody id="inventory-body"></tbody></table></div>
+        <div class="toolbar"><span id="selection-count" class="muted" aria-live="polite">已勾選 0 筆</span><button type="button" id="bulk-delete" class="button danger small" disabled>刪除已勾選</button></div>
+        <div class="table-scroll"><table><thead><tr><th><input type="checkbox" id="select-all-items" aria-label="勾選目前顯示的全部食材" title="勾選目前顯示的全部食材"></th><th>食材 / 批次</th><th>數量</th><th>存放格</th><th>放入日期</th><th>估算剩餘</th><th>狀態 / 提醒</th><th>操作</th></tr></thead><tbody id="inventory-body"></tbody></table></div>
         <p class="hint">期限未知的食材需人工確認；不得依估算判定食品可食。</p>
       </div>
     </section>
@@ -74,7 +76,8 @@
               <label class="field full">食材名稱 <span>*</span><input id="food" list="food-options" required maxlength="80" placeholder="例如：蘋果"><datalist id="food-options"></datalist></label>
               <label class="field">數量 <span>*</span><input id="quantity" type="number" min="1" max="10000" value="1" required></label>
               <label class="field">單位 <span>*</span><input id="unit" required maxlength="10" placeholder="顆、份、根"></label>
-              <label class="field">加工狀態<select id="form-state"></select></label>
+              <label class="field">加工狀態 <span>*</span><select id="processing-state" required></select></label>
+              <label class="field" id="form-detail-field" hidden>效期推論細項<select id="form-state"></select></label>
               <label class="field">存放格<select id="compartment"></select></label>
               <label class="field">放入日期 <span>*</span><input id="stored-on" type="date" required></label>
               <label class="field">實際儲存溫度（°C）<input id="temperature" type="number" min="-60" max="80" step="0.1" placeholder="未知可留空"></label>

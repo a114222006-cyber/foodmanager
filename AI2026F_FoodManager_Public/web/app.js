@@ -5,6 +5,8 @@ const safeUrl = value => {try{const url=new URL(value);return ["http:","https:"]
 const icons={apple:"🍎",egg:"🥚",lemon:"🍋",onion:"🧅",tomato:"🍅",spinach:"🥬",leaf_lettuce:"🥬",lettuce:"🥬",cabbage:"🥬",carrot:"🥕",cauliflower:"🥦",broccoli:"🥦",ground_meat:"🥩",whole_cut_meat:"🥩",banana:"🍌",pear:"🍐",avocado:"🥑",peach:"🍑",potato:"🥔",garlic:"🧄",rice:"🍚",tofu:"◈",noodles:"🍜"};
 const navNames={dashboard:"總覽",inventory:"食材庫存",add:"食材登入",rules:"效期推論",menu:"料理規劃",analytics:"浪費分析"};
 let meta=null, current=null, recipeData=null, report=null, previewUrl=null, toastTimer=null;
+const selectedItems=new Set();
+let visibleItemIds=[], bulkDeleting=false;
 const status=(item)=>item.remaining_days===null?"unknown":item.remaining_days<=0?"expired":item.remaining_days<3?"near":"normal";
 const label=item=>item.compatibility_priority&&status(item)==="normal"?["相容性提醒","warm"]:({unknown:["資料不足","gray"],expired:["達估算期限","red"],near:["即期提醒","warm"],normal:["未達即期門檻","green"]}[status(item)]);
 const icon=item=>icons[item.food_code]||"●";
@@ -66,8 +68,21 @@ function renderInventory(){
   if(!current)return;
   const q=$("inventory-search").value.trim().toLowerCase(),s=$("inventory-filter").value,c=$("compartment-filter").value;
   const items=current.items.filter(i=>(i.food+" "+i.id+" "+i.food_code).toLowerCase().includes(q)&&(s==="all"||status(i)===s)&&(c==="all"||i.compartment===c));
+  visibleItemIds=items.map(x=>x.id);
+  // 選取篩選後仍顯示的批次；不會刪到隱藏列。
+  const visible=new Set(visibleItemIds);
+  for(const id of selectedItems)if(!visible.has(id))selectedItems.delete(id);
   $("inventory-count").textContent=items.length+" 筆";
-  $("inventory-body").innerHTML=items.map(x=>{const [name,kind]=label(x);return '<tr><td><div class="table-food"><span class="food-icon">'+icon(x)+'</span><div><strong>'+esc(x.food)+'</strong><small class="batch">'+esc(x.id)+(x.source==="demo"?" · 示範":"")+'</small></div></div></td><td>'+esc(x.quantity+x.unit)+'</td><td>'+esc(x.compartment)+'</td><td>'+esc(x.stored_on||"未知")+'</td><td><b>'+esc(dayText(x))+'</b></td><td>'+pill(name,kind)+(x.warnings.length?'<small class="muted" style="display:block">分格提醒 '+x.warnings.length+' 條</small>':'')+'</td><td><div class="table-buttons"><button class="button ghost small" data-edit="'+esc(x.id)+'">編輯</button><button class="button danger small" data-delete="'+esc(x.id)+'">刪除</button></div></td></tr>';}).join("")||'<tr><td colspan="7" class="compact-empty">沒有符合條件的食材，請新增食材或調整篩選。</td></tr>';
+  $("inventory-body").innerHTML=items.map(x=>{const [name,kind]=label(x);return '<tr><td><input type="checkbox" data-select-item="'+esc(x.id)+'" aria-label="勾選 '+esc(x.food)+' '+esc(x.id)+'"'+(selectedItems.has(x.id)?' checked':'')+(bulkDeleting?' disabled':'')+'></td><td><div class="table-food"><span class="food-icon">'+icon(x)+'</span><div><strong>'+esc(x.food)+'</strong><small class="batch">'+esc(x.id)+(x.source==="demo"?" · 示範":"")+'</small><small class="batch">'+esc(meta?.processing_categories?.[x.processing_state]||"加工狀態未確認")+'</small></div></div></td><td>'+esc(x.quantity+x.unit)+'</td><td>'+esc(x.compartment)+'</td><td>'+esc(x.stored_on||"未知")+'</td><td><b>'+esc(dayText(x))+'</b></td><td>'+pill(name,kind)+(x.warnings.length?'<small class="muted" style="display:block">分格提醒 '+x.warnings.length+' 條</small>':'')+'</td><td><div class="table-buttons"><button class="button ghost small" data-edit="'+esc(x.id)+'">編輯</button><button class="button danger small" data-delete="'+esc(x.id)+'">刪除</button></div></td></tr>';}).join("")||'<tr><td colspan="8" class="compact-empty">沒有符合條件的食材，請新增食材或調整篩選。</td></tr>';
+  syncSelection();
+}
+function syncSelection(){
+  $("selection-count").textContent="已勾選 "+selectedItems.size+" 筆";
+  const all=$("select-all-items");
+  all.checked=visibleItemIds.length>0&&visibleItemIds.every(id=>selectedItems.has(id));
+  all.indeterminate=selectedItems.size>0&&!all.checked;
+  all.disabled=bulkDeleting||visibleItemIds.length===0;
+  $("bulk-delete").disabled=bulkDeleting||selectedItems.size===0;
 }
 function renderReasoning(){
   $("reason-metrics").innerHTML=metric("Knowledge Bank",current.rules_in_bank,"獨立專家規則","◇")+metric("Match 回合",current.match_rounds,"每次 Fire 後重新比對","↻")+metric("Fire 次數",current.fire_count,"實際規則觸發","⚡");
@@ -80,13 +95,21 @@ function renderReasoning(){
   }).join("")||'<div class="compact-empty">沒有規則被觸發。請新增或確認食材資料。</div>';
   if(current.unresolved_ids.length)$("fire-log").insertAdjacentHTML("beforeend",'<p class="notice warn">資料不足／無法推論：'+esc(current.unresolved_ids.join("、"))+'。不自行補答案。</p>');
 }
+function updateFormDetail(preferred="unknown"){
+  const category=$("processing-state").value;
+  const forms=meta?.category_forms?.[category]||[];
+  $("form-state").innerHTML='<option value="unknown">待確認</option>'+forms.map(k=>'<option value="'+esc(k)+'">'+esc(meta.forms[k])+'</option>').join("");
+  $("form-state").value=forms.includes(preferred)?preferred:"unknown";
+  $("form-detail-field").hidden=forms.length===0;
+}
 function clearForm(){
-  $("item-form").reset();$("edit-id").value="";$("add-title").textContent="新增食材";$("save-item").textContent="儲存並推論";$("stored-on").value=meta?.date||"";$("unit").value="份";$("quantity").value="1";$("form-state").value="unknown";$("proper").value="unknown";$("temperature").value="";
+  $("item-form").reset();$("edit-id").value="";$("add-title").textContent="新增食材";$("save-item").textContent="儲存並推論";$("stored-on").value=meta?.date||"";$("unit").value="份";$("quantity").value="1";$("processing-state").value="";updateFormDetail();$("proper").value="unknown";$("temperature").value="";
   $("scan-result").hidden=true;$("barcode-result").textContent="";$("barcode-query").value="";$("photo").value="";$("photo-preview").hidden=true;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
 }
 function fillFood(food){
   $("food").value=food;
   updateUnit();
+  $("processing-state").value="";updateFormDetail();
 }
 function updateUnit(){
   const q=$("food").value.trim().toLowerCase();
@@ -96,11 +119,11 @@ function updateUnit(){
 function editItem(id){
   const x=current.items.find(i=>i.id===id);if(!x)return;
   clearForm();$("edit-id").value=x.id;$("add-title").textContent="編輯食材";$("save-item").textContent="儲存修改並推論";
-  $("food").value=x.food;$("quantity").value=x.quantity;$("unit").value=x.unit;$("form-state").value=x.form;$("compartment").value=x.compartment;$("stored-on").value=x.stored_on||meta.date;$("temperature").value=x.temperature_c??"";$("proper").value=x.proper_storage===true?"yes":x.proper_storage===false?"no":"unknown";$("item-barcode").value=x.barcode||"";go("add");
+  $("food").value=x.food;$("quantity").value=x.quantity;$("unit").value=x.unit;$("processing-state").value=meta.processing_categories[x.processing_state]?x.processing_state:"";updateFormDetail(x.form);$("compartment").value=x.compartment;$("stored-on").value=x.stored_on||meta.date;$("temperature").value=x.temperature_c??"";$("proper").value=x.proper_storage===true?"yes":x.proper_storage===false?"no":"unknown";$("item-barcode").value=x.barcode||"";go("add");
 }
 async function reset(mode,button){
   if(!window.confirm(mode==="demo"?"會取代現有本機庫存，載入 10 筆示範食材。確定？":"會清空本機庫存。確定？"))return;
-  await busy(button,async()=>{applyReasoning(await api("/api/reset",{mode}));clearForm();go("dashboard");notify(mode==="demo"?"已載入示範庫存":"已清空本機庫存");});
+  await busy(button,async()=>{const r=await api("/api/reset",{mode});selectedItems.clear();applyReasoning(r);clearForm();go("dashboard");notify(mode==="demo"?"已載入示範庫存":"已清空本機庫存");});
 }
 const quantities=(rows)=>rows.length?rows.map(x=>esc((x.food||meta.foods.find(f=>f.code===x.food_code)?.name||x.food_code)+" "+x.quantity+x.unit)).join("、"):"無";
 function renderSearch(r){
@@ -134,7 +157,7 @@ async function scan(mode,button){
     const response=await api("/api/scan",{mode,image:encoded});
     const box=$("scan-result");box.hidden=false;box.className="notice";
     if(mode==="food"){
-      fillFood(response.food);$("form-state").value="unknown";box.textContent="SVM 預測："+response.food+"。"+response.notice;
+      fillFood(response.food);box.textContent="SVM 預測："+response.food+"。"+response.notice;
     }else if(!response.codes.length){box.textContent="沒有辨識出條碼，請重新拍攝或手動輸入。";}
     else {box.innerHTML='<b>辨識到 '+response.codes.length+' 個條碼</b><div>'+response.codes.map(c=>'<button type="button" class="button ghost small" data-barcode="'+esc(c.code)+'">'+esc(c.code)+(c.found?" · "+esc(c.record.food):" · 未知")+'</button>').join(" ")+'</div><p class="hint">點選欲使用的條碼。</p>';}
   });
@@ -153,13 +176,38 @@ document.addEventListener("click",async e=>{
 $("inventory-search").addEventListener("input",renderInventory);
 $("inventory-filter").addEventListener("change",renderInventory);
 $("compartment-filter").addEventListener("change",renderInventory);
-$("food").addEventListener("change",updateUnit);
+$("food").addEventListener("change",()=>{updateUnit();updateFormDetail();});
+$("processing-state").addEventListener("change",()=>updateFormDetail());
+$("inventory-body").addEventListener("change",e=>{
+  const box=e.target;
+  if(!box.matches("input[data-select-item]")||bulkDeleting)return;
+  const id=box.dataset.selectItem;
+  if(box.checked)selectedItems.add(id);else selectedItems.delete(id);
+  syncSelection();
+});
+$("select-all-items").addEventListener("change",e=>{
+  if(bulkDeleting)return;
+  for(const id of visibleItemIds){if(e.target.checked)selectedItems.add(id);else selectedItems.delete(id);}
+  renderInventory();
+});
+$("bulk-delete").addEventListener("click",async()=>{
+  if(bulkDeleting||!selectedItems.size)return;
+  const ids=Array.from(selectedItems);
+  const names=current.items.filter(x=>selectedItems.has(x.id)).slice(0,5).map(x=>x.food+"（"+x.id+"）");
+  if(!confirm("確定刪除已勾選的 "+ids.length+" 筆食材？\n"+names.join("、")+(ids.length>5?" 等":"")))return;
+  bulkDeleting=true;renderInventory();
+  try{
+    const r=await api("/api/items/bulk-delete",{ids});
+    selectedItems.clear();applyReasoning(r);notify("已刪除 "+ids.length+" 筆食材");
+  }catch(error){notify(error.message,true);}
+  finally{bulkDeleting=false;renderInventory();}
+});
 $("cancel-edit").addEventListener("click",clearForm);
 $("load-demo").addEventListener("click",e=>reset("demo",e.currentTarget));
 $("clear-demo").addEventListener("click",e=>reset("empty",e.currentTarget));
 $("item-form").addEventListener("submit",async e=>{
   e.preventDefault();
-  const raw={food:$("food").value,quantity:Number($("quantity").value),unit:$("unit").value,form:$("form-state").value,compartment:$("compartment").value,stored_on:$("stored-on").value,temperature_c:$("temperature").value===""?null:Number($("temperature").value),proper_storage:$("proper").value==="unknown"?null:$("proper").value==="yes",barcode:$("item-barcode").value.trim()};
+  const raw={food:$("food").value,quantity:Number($("quantity").value),unit:$("unit").value,form:$("form-state").value,processing_state:$("processing-state").value,compartment:$("compartment").value,stored_on:$("stored-on").value,temperature_c:$("temperature").value===""?null:Number($("temperature").value),proper_storage:$("proper").value==="unknown"?null:$("proper").value==="yes",barcode:$("item-barcode").value.trim()};
   const id=$("edit-id").value;
   await busy($("save-item"),async()=>{applyReasoning(await api(id?"/api/items/"+encodeURIComponent(id):"/api/items",raw,id?"PUT":"POST"));clearForm();go("inventory");notify("食材已儲存，效期推論已更新");});
 });
@@ -200,7 +248,8 @@ async function init(){
   try{
     meta=await api("/api/meta");
     $("food-options").innerHTML=meta.foods.map(f=>'<option value="'+esc(f.name)+'">'+esc(f.code)+'</option>').join("");
-    $("form-state").innerHTML=Object.entries(meta.forms).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join("");
+    $("processing-state").innerHTML='<option value="" disabled>請選擇加工狀態</option>'+Object.entries(meta.processing_categories).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join("");
+    updateFormDetail();
     $("compartment").innerHTML=meta.compartments.map(x=>'<option>'+esc(x)+'</option>').join("");
     $("compartment-filter").insertAdjacentHTML("beforeend",meta.compartments.map(x=>'<option>'+esc(x)+'</option>').join(""));
     $("recipe-note").textContent=meta.recipe_note;
