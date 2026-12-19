@@ -1,8 +1,0 @@
-gunicorn>=23,<24
-numpy
-pandas
-scikit-learn==1.9.1
-joblib
-opencv-python-headless
-Pillow
-pyzbar
