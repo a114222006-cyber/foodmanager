@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const safeUrl = value => {try{const url=new URL(value);return ["http:","https:"].includes(url.protocol)?esc(url.href):"#";}catch{return "#";}};
 const icons={apple:"🍎",egg:"🥚",lemon:"🍋",onion:"🧅",tomato:"🍅",spinach:"🥬",leaf_lettuce:"🥬",lettuce:"🥬",cabbage:"🥬",carrot:"🥕",cauliflower:"🥦",broccoli:"🥦",ground_meat:"🥩",whole_cut_meat:"🥩",banana:"🍌",pear:"🍐",avocado:"🥑",peach:"🍑",potato:"🥔",garlic:"🧄",rice:"🍚",tofu:"◈",noodles:"🍜"};
-const navNames={dashboard:"總覽",inventory:"食材庫存",add:"食材登入",rules:"效期推論",menu:"料理規劃",analytics:"浪費分析"};
+const navNames={dashboard:"總覽",inventory:"食材庫存",add:"食材登入",rules:"效期推論",menu:"料理規劃",preferences:"口味推薦",analytics:"浪費分析"};
 let meta=null, current=null, recipeData=null, report=null, previewUrl=null, toastTimer=null;
 const selectedItems=new Set();
 let visibleItemIds=[], bulkDeleting=false;
@@ -41,11 +41,11 @@ function renderModules(){
     ["Searching","A* / Greedy / BFS / UCS","已串接","green"],
     ["SVM","照片分類、人工確認後登入",...svm],
     ["KNN","食譜近鄰推薦","待組員模型","gray"],
-    ["Decision Tree","料理偏好分類","待組員模型","gray"],
+    ["Decision Tree","模擬口味偏好分類",...(meta.decision_tree_ready?["已串接","green"]:["缺套件或資料","warm"])],
     ["K-means","浪費模式分群","待組員模型","gray"],
     ["Linear Regression","消耗速度與採買建議","待組員模型","gray"]
   ];
-  $("module-summary").innerHTML=m.slice(0,4).map(x=>module(...x)).join("");
+  $("module-summary").innerHTML=[...m.slice(0,4),m[5]].map(x=>module(...x)).join("");
   $("analytics-modules").innerHTML=m.slice(3).map(x=>module(...x)).join("");
 }
 function applyReasoning(r,changed=true){
@@ -244,6 +244,31 @@ $("toggle-recipes").addEventListener("click",async e=>{const button=e.currentTar
   recipeData=await api("/api/recipes");
   panel.innerHTML=recipeData.recipes.map(r=>'<div class="recipe-card"><strong>'+esc(r.recipe_id)+" · "+esc(r.name)+'</strong><span>'+r.ingredients.map(i=>esc((recipeData.unit_catalog[i.food_code]?.name||i.food_code)+" "+i.quantity+i.unit)).join("、")+'</span><span>標籤：'+esc(r.tags.join("、")||"無")+'｜過敏原：'+esc(r.allergens.join("、")||"資料標籤未列")+'</span></div>').join("");panel.hidden=false;
 });button.textContent=$("recipe-detail").hidden?"檢視食譜":"收合食譜";button.setAttribute("aria-expanded",String(!$("recipe-detail").hidden));});
+function renderTaste(r){
+  const liked=r.results.filter(x=>x.predicted_liked).length;
+  const metrics='<div class="metrics three">'+metric("可評估食譜",r.results.length,"共 "+r.total_recipes+" 道","☰")+metric("預測可能喜歡",liked,"模型分類為 1","♥")+metric("訓練資料",r.training_rows,r.simulated_users+" 位模擬使用者","▤")+'</div>';
+  const rows=r.results.map(x=>'<tr><td><b>'+esc(x.name)+'</b><div class="muted">'+esc(x.recipe_id)+'</div></td><td>'+esc(x.cuisine)+' · '+esc(x.cooking_method)+'</td><td>'+esc(["不辣","微辣","辣"][x.spice_level]||"未知")+'</td><td>'+pill(x.predicted_liked?"可能喜歡":"可能不喜歡",x.predicted_liked?"green":"gray")+'</td><td>'+esc(x.like_score.toFixed(1))+'%</td><td><a href="'+safeUrl(x.source_url)+'" target="_blank" rel="noopener noreferrer">食譜來源</a></td></tr>').join("");
+  const evaluation=r.evaluation.length?'<article class="panel"><h2>決策樹模型評估</h2><p class="muted">依模擬使用者分組的 5 折交叉驗證（max_depth='+r.max_depth+'）；各折測試資料相同。以下為平均值，不是個人口味預測的準確率。</p><div class="table-scroll"><table><thead><tr><th>資料</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>平均訓練筆數</th></tr></thead><tbody>'+r.evaluation.map(x=>'<tr><td>'+esc(x.data)+'</td><td>'+esc(x.accuracy.toFixed(3))+'</td><td>'+esc(x.precision.toFixed(3))+'</td><td>'+esc(x.recall.toFixed(3))+'</td><td>'+esc(x.n_train)+'</td></tr>').join("")+'</tbody></table></div><p class="hint">原始資料刻意加入缺值、別名與不同標籤，前處理效果主要用來展示流程。</p></article>':'';
+  $("taste-results").innerHTML=metrics+'<article class="panel"><div class="panel-head"><div><h2>口味分類結果</h2><p class="muted">依模型喜歡分數排序</p></div>'+pill("深度 "+r.max_depth,"green")+'</div><div class="table-scroll"><table><thead><tr><th>食譜</th><th>料理類型 / 方式</th><th>辣度</th><th>預測類別</th><th>喜歡分數</th><th>來源</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="hint">'+esc(r.notice)+'</p></article>'+evaluation;
+}
+$("taste-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  $("taste-results").innerHTML='<article class="panel empty"><p>正在進行決策樹分類…</p></article>';
+  await busy($("run-tree"),async()=>{
+    try{
+      const result=await api("/api/decision-tree",{
+        user_spice_tolerance:Number($("taste-spice").value),
+        user_vegetarian:Number($("taste-vegetarian").value),
+        user_fav_cuisine:$("taste-cuisine").value,
+        user_sweet_lover:Number($("taste-sweet").value)
+      });
+      renderTaste(result);notify("決策樹預測完成");
+    }catch(error){
+      $("taste-results").innerHTML='<article class="panel empty"><h2>預測未完成</h2><p>'+esc(error.message)+'</p></article>';
+      throw error;
+    }
+  });
+});
 async function init(){
   try{
     meta=await api("/api/meta");
@@ -255,6 +280,9 @@ async function init(){
     $("recipe-note").textContent=meta.recipe_note;
     $("recipe-count").textContent=meta.recipe_count+" 道食譜，資料來源依 JSON 標示。";
     $("scan-status").textContent=(meta.svm_dependencies&&meta.svm_model_present?"SVM 套件與模型檔存在；仍需確認版本相容。":"SVM 模型或依賴尚未就緒；仍可使用手動登入。")+(meta.barcode_dependencies?" 條碼套件存在，仍需 ZBar。":" 條碼影像辨識需要 pyzbar、Pillow 與 ZBar。");
+    $("tree-status").textContent=meta.decision_tree_ready?"模型資料已備妥":"缺少套件或資料";
+    $("tree-status").className="pill "+(meta.decision_tree_ready?"green":"warm");
+    $("run-tree").disabled=!meta.decision_tree_ready;
     clearForm();renderModules();applyReasoning(await api("/api/inventory"),false);
   }catch(e){$("fatal").hidden=false;$("fatal").textContent="無法連線本機 API："+e.message+"。請確認終端機仍在執行 app.py。";}
 }

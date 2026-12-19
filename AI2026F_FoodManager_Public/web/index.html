@@ -19,6 +19,7 @@
       <button class="nav" data-target="add"><span>＋</span>食材登入</button>
       <button class="nav" data-target="rules"><span>◇</span>效期推論</button>
       <button class="nav" data-target="menu"><span>☰</span>料理規劃</button>
+      <button class="nav" data-target="preferences"><span>♥</span>口味推薦</button>
       <button class="nav" data-target="analytics"><span>▥</span>浪費分析</button>
     </nav>
     <div class="sidebar-bottom">
@@ -112,8 +113,27 @@
       <article class="panel"><div class="panel-head"><div><h2>食譜知識資料</h2><p class="muted" id="recipe-count"></p></div><button id="toggle-recipes" class="button light small">檢視食譜</button></div><div id="recipe-detail" hidden></div></article>
     </section>
 
+    <section id="preferences" class="page">
+      <div class="page-heading"><div><span class="eyebrow">MACHINE LEARNING / DECISION TREE</span><h1>決策樹口味推薦</h1><p>選擇自己的飲食偏好，預測可能喜歡的料理。</p></div></div>
+      <article class="panel">
+        <div class="panel-head"><div><h2>我的料理偏好</h2><p class="muted">獨立使用組員提供的 25 道食譜及模擬偏好資料。</p></div><span id="tree-status" class="pill gray">檢查模型中</span></div>
+        <form id="taste-form">
+          <div class="form-grid">
+            <label class="field">辣度接受程度<select id="taste-spice"><option value="0">不辣</option><option value="1">微辣</option><option value="2">可吃辣</option></select></label>
+            <label class="field">飲食偏好<select id="taste-vegetarian"><option value="0">不限制</option><option value="1">蛋奶素（依資料標示篩選）</option></select></label>
+            <label class="field">偏好料理類型<select id="taste-cuisine"><option value="無">無特別偏好</option><option value="中式">中式</option><option value="西式">西式</option><option value="中東">中東</option></select></label>
+            <label class="field">喜歡甜食嗎？<select id="taste-sweet"><option value="0">否</option><option value="1">是</option></select></label>
+          </div>
+          <button type="submit" id="run-tree" class="button primary">執行決策樹預測 →</button>
+        </form>
+        <div class="notice warn">課堂示範：偏好標籤由模擬規則產生，不是真人問卷。本功能不依庫存或過敏原篩選，也不是食品安全判定。需要依庫存規劃菜單時，請使用「料理規劃」。</div>
+        <button type="button" class="button light small" data-go="menu">返回料理規劃</button>
+      </article>
+      <div id="taste-results" aria-live="polite"><article class="panel empty"><h2>尚未進行口味分類</h2><p>設定上方四項偏好後，即可查看決策樹的分類結果及模型評估。</p></article></div>
+    </section>
+
     <section id="analytics" class="page">
-      <div class="page-heading"><div><span class="eyebrow">MACHINE LEARNING</span><h1>浪費分析與採買</h1><p>以現有資料展示統計，等待組員提供其他模型後接上正式預測。</p></div></div>
+      <div class="page-heading"><div><span class="eyebrow">MACHINE LEARNING</span><h1>浪費分析與採買</h1><p>以現有資料展示浪費統計與各機器學習模組的整合狀態。</p></div></div>
       <article class="panel"><div class="panel-head"><h2>浪費紀錄概況</h2><span class="pill warm">描述性統計</span></div><div id="analytics-summary"></div><div id="analytics-chart"></div><p class="hint" id="analytics-notice"></p></article>
       <article class="panel"><h2>Machine Learning 整合狀態</h2><div class="module-grid" id="analytics-modules"></div></article>
     </section>

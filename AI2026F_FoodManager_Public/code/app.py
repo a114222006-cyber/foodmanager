@@ -9,7 +9,7 @@ Interface: python3 code/app.py；瀏覽 http://127.0.0.1:8000
            LAN 模式只監聽指定的私人 IPv4 位址；無登入驗證，僅限可信任 Wi-Fi。
 Strategy: 使用 JSON API 與獨立本機資料檔；重用第一、二階段演算法。
           Flask 可用時採用 Flask；否則以 Python HTTPServer 提供相同介面。
-          第三階段未交付的模型明確標示待整合，不產生假預測。
+          決策樹使用獨立食譜及模擬偏好資料；其餘未交付的模型仍標示待整合。
 """
 import argparse
 import base64
@@ -298,6 +298,22 @@ class FoodManager:
         except (ImportError,OSError,ValueError,RuntimeError,UnicodeError) as exc:
             raise ValueError(f"條碼辨識暫不可用：{exc}。可手動輸入條碼。") from exc
 
+    def decision_tree_ready(self):
+        files = ("taste_raw.csv", "taste_clean_truth.csv", "recipe_features.csv",
+                 "recipes_decision_tree.json")
+        return all((self.root / "input" / f).is_file() for f in files) and all(
+            has_module(name) for name in ("numpy", "pandas", "sklearn"))
+
+    def predict_preferences(self, preferences):
+        """獨立的口味分類，不改變食材庫存、效期規則或搜尋成本。"""
+        if not self.decision_tree_ready():
+            raise ValueError("決策樹資料或套件未就緒，請檢查 input 與 requirements.txt")
+        try:
+            from decision_tree import predict_preferences
+            return predict_preferences(preferences, self.root)
+        except ImportError as exc:
+            raise ValueError("決策樹套件無法載入，請確認依賴版本") from exc
+
     def meta(self):
         recipes = self.recipe_data()
         catalog = recipes["unit_catalog"]
@@ -312,6 +328,7 @@ class FoodManager:
                 "svm_dependencies":all(has_module(x) for x in ("cv2","numpy","pandas","sklearn","joblib")),
                 "svm_model_present":(self.root/"output/svm_improved/svm_model.joblib").is_file(),
                 "barcode_dependencies":has_module("pyzbar") and has_module("PIL"),
+                "decision_tree_ready":self.decision_tree_ready(),
                 "notice":NOTICE}
 
     def analytics(self):
@@ -369,6 +386,7 @@ class FoodManager:
                 if path=="/api/items/bulk-delete":return self.remove_items(body.get("ids"))
                 if path=="/api/reset":return self.reset(body.get("mode"))
                 if path=="/api/search":return self.search(body)
+                if path=="/api/decision-tree":return self.predict_preferences(body)
                 if path=="/api/scan":return self.scan_image(body)
                 if path=="/api/barcode/lookup":return self.barcode_lookup(body.get("barcode"))
                 if path=="/api/barcode/save":return self.barcode_save(body)
