@@ -1,335 +1,379 @@
 # 食在不浪費—AI 智慧食材效期管理與料理推薦系統
 
-**專案名稱：** AI2026F_FoodManager_Public  
-**課程：** AI2026F 人工智慧  
-**版本：** 決策樹整合版（2026/12/20）
+- **專案名稱：** AI2026F_FoodManager_Public
+- **課程：** AI2026F 人工智慧
+- **版本：** 1220完整初版
+- **更新日期：** 2026/12/20
+- **技術方向：** 非深度學習（Non-Deep Learning）
 
 ## 1. 專題簡介
 
-本系統以食材管理及減少食材浪費為目標，將食材登入、影像與條碼辨識、效期估算、即期食材料理規劃、個人化口味分類整合至互動網頁。主要採用 Python、HTML、CSS、JavaScript，以及非深度學習的人工智慧方法。
+本系統以智慧食材管理與減少食材浪費為目標，結合食材登入、影像與條碼辨識、保存期限推論、料理規劃、個人化口味推薦及浪費分析。使用者可透過網頁管理食材庫存，根據保存條件查詢效期估算，並利用人工智慧方法輔助料理與採買規劃。
 
-使用者可以登錄食材、保存位置、放入日期及數量，查看效期推論結果，再透過搜尋演算法產生料理規劃；亦可輸入口味偏好，以決策樹分類可能喜歡的料理。所有效期與食譜估算只供課堂示範與規劃參考，不等同食品安全判定。
+本專題整合四大類人工智慧方法：Rule Base、Logic Reasoning、Searching、Machine Learning。其中機器學習使用 SVM、Decision Tree、K-means 及 Linear Regression，未使用深度學習。
 
-本資料夾為獨立公開部署副本，包含程式、必要示範資料與既有 SVM 模型；不包含原始食材照片及完整訓練資料，不應取代小組的原始課堂訓練專案。
+本 GitHub repository 為**公開網頁部署版**，保留執行系統所需的程式、示範資料及已訓練模型。完整原始資料、前處理資料、訓練成果、測試紀錄與課堂文件另存於私人課堂完整版，不以本公開副本取代正式繳交資料。
 
 ## 2. 系統功能與 AI 方法
 
-| AI 方法 | 功能 | 對應程式／資料 | 整合狀態 |
+| AI 方法 | 系統應用 | 主要程式或資料 | 狀態 |
 |---|---|---|---|
-| Rule Base | 建立知識庫，保存食材效期與保存條件規則 | `input/rules.json` | 已整合 |
-| Logic Reasoning | 依事實及規則進行前向推論 | `code/forward_chaining.py` | 已整合 |
-| Searching | 比較料理組合的補買成本與估計浪費 | `code/menu_search.py` | 已整合 |
-| Machine Learning：SVM | 五類食材影像分類 | `code/train_svm_improved.py`、`code/predict_food.py` | 已整合模型 |
-| Machine Learning：Decision Tree | 料理口味偏好分類 | `code/decision_tree.py` | 已整合（模擬資料） |
-| Machine Learning：KNN | 近鄰推薦 | — | 尚未整合 |
-| Machine Learning：K-means | 食材使用行為分群 | — | 尚未整合 |
-| Machine Learning：Linear Regression | 迴歸預測 | — | 尚未整合 |
+| Rule Base（規則庫） | 食材保存條件及效期知識 | `input/rules.json` | 已整合 |
+| Logic Reasoning（邏輯推論） | 前向推論及 Fired Rules 紀錄 | `code/forward_chaining.py` | 已整合 |
+| Searching（搜尋） | 即期食材料理規劃與成本比較 | `code/menu_search.py` | 已整合 |
+| SVM（支援向量機） | 五類食材影像分類 | `code/predict_food.py`、`code/train_svm_improved.py` | 已整合 |
+| Decision Tree（決策樹） | 個人化口味及料理偏好分類 | `code/decision_tree.py` | 已整合 |
+| K-means（分群） | 模擬食材消耗與浪費模式分析 | `code/kmeans_waste.py` | 已整合 |
+| Linear Regression（線性迴歸） | 模擬情境下的食材消耗量預測 | `code/linear_regression.py` | 已整合 |
 
 ### 2.1 Rule Base 與 Logic Reasoning
 
-- 知識庫含 16 條示範規則，將食材種類、保存區域、保存條件及日期等事實與規則條件配對。
-- 使用 Production System（產生式系統）與 Forward Chaining（前向推論）：建立工作記憶 → 規則比對 → 解決衝突（依優先序） → 執行規則 → 更新事實 → 重複推論，直到無可執行規則或達停止條件。
-- 系統保留 Fired Rules 的執行順序、規則依據與推論結果，網頁「效期推論」可查看 Fire Log。
-- 專家規則的來源資訊保留於規則庫；推論結果僅是示範估算，不能以此保證食材仍可食用。
+- Knowledge Bank（知識庫）：共 16 條 IF–THEN 規則，R1–R12 為保存估算，R13–R16 為同格相容性。
+- 規則與參考來源分開保存於 `input/rules.json`，來源原文與適用條件仍須由組員確認。
+- 採用 Production System（產生式系統）及 Forward Chaining（前向推論）。
+- 推論流程：輸入事實 → 建立工作記憶 → 比對規則 → 解決衝突（優先序）→ 觸發規則 → 更新事實 → 重複推論，直到無可觸發規則或達停止條件。
+- 網頁顯示效期估算、匹配事實、規則依據、停止原因及依執行順序排列的 Fired Rules（Fire Log）。
+- 資訊不足時保留未知狀態，不任意推定效期。
 
-### 2.2 Searching
+### 2.2 Searching 料理規劃
 
-以既有搜尋商品／食譜知識庫（20 道簡化示範食譜）與食材庫存為輸入，以補買成本、估計浪費等權重進行料理規劃，並比較不同搜尋方法：
+以庫存、20 道簡化示範食譜（M01–M20）、保存期限、補買條件及固定成本權重作為輸入，透過 FEFO（先到期先出）規劃 1–3 天料理。
 
-| 演算法 | 搜尋優先依據 |
+| 演算法 | 搜尋策略 |
 |---|---|
-| BFS | 逐層展開 |
-| UCS | 已累積的成本 g |
-| Greedy Best-First Search | H1 + H2 + H3 |
-| A* Search | g + H1 + H3 |
-| A*（h = 0） | 以零啟發值進行對照 |
+| BFS | 廣度優先展開，完整比較可行菜單 |
+| UCS | 依累積成本 g 搜尋 |
+| Greedy Best-First Search | 依 H1 + H2 + H3 選擇候選狀態 |
+| A* Search | 依 g + H1 + H3 搜尋 |
+| A*（h = 0） | 零啟發值的基準對照 |
 
 啟發式規則：
-- H1：估計在期限前無法使用的食材所造成之最低浪費成本。
-- H2：剩餘可用期限很短的未使用食材所形成的急迫度（只用於 Greedy）。
+
+- H1：無法在期限內使用的食材所造成之最低估計浪費成本。
+- H2：尚未使用的即期食材急迫度（僅 Greedy 使用）。
 - H3：下一步料理的最低補買成本。
 
-原有搜尋食譜與決策樹食譜庫使用不同編號，兩者暫不互相取代。
+以固定示範資料執行之結果：
 
-### 2.3 Machine Learning：SVM 食材影像辨識
-
-辨識類別：蘋果（apple）、雞蛋（egg）、檸檬（lemon）、洋蔥（onion）、番茄（tomato）。
-
-原始組員實驗每類 50 張、共 250 張照片；訓練集 200 張、測試集 50 張（每類 10 張測試照片）。資料包含原有照片、Grocery Store Dataset 及初步篩選的網路雞蛋照片，來源與授權仍應逐項確認。
-
-前處理與特徵：
-1. 影像統一尺寸為 224 × 224，以 GrabCut 嘗試去除背景，失敗時保留原影像。
-2. 取 HSV 顏色、面積比例及圓度等特徵。
-3. 改良版加入 HSV 顏色直方圖與 NumPy 實作的 HOG，總計 2,289 維特徵。
-4. 基準模型在訓練流程內標準化；改良版使用訓練集交叉驗證選擇 SVM 參數。避免以全體樣本預先標準化後直接進行測試評估。
-5. 使用者須確認辨識結果，再更新庫存。
-
-#### 原有 SVM 實驗結果（組員 B 紀錄）
-
-| 指標 | 基準 SVM | 改良版 SVM |
+| 演算法 | 規劃成本 | 展開節點 |
 |---|---:|---:|
-| 測試準確率 | 52.00% | 68.00% |
+| A* | 60 | 23 |
+| Greedy Best-First | 74 | 3 |
+| BFS | 60 | 401 |
+| UCS | 60 | 24 |
+| A*（h = 0） | 60 | 24 |
+
+成本為示範權重而非實際金額。當限制條件造成所有搜尋方法無解時，顯示無解狀態（`comparison_status=no_solution`），不誤判為找到一致的最佳解。
+
+### 2.3 SVM 食材影像分類
+
+辨識五類食材：蘋果（apple）、雞蛋（egg）、檸檬（lemon）、洋蔥（onion）、番茄（tomato）。
+
+完整課堂版保留每類 50 張、共 250 張原始影像，以及 250 張前處理影像。以分層固定切分建立 200 張訓練集及 50 張測試集，每類測試 10 張。資料來源包含既有組員照片、Grocery Store Dataset 及先前蒐集的雞蛋影像；來源與授權在私人資料來源紀錄中保留，公開使用權利仍須確認。
+
+模型實驗流程：
+
+1. 將影像統一為 224 × 224，前處理流程使用 GrabCut 嘗試去除背景。
+2. 基準 SVM 使用 HSV 平均色彩、面積比例與圓度等 5 維特徵。
+3. 改良 SVM 另外使用原始影像的 HSV 直方圖及 NumPy HOG，共 2,289 維特徵。
+4. StandardScaler 於訓練 Pipeline 內擬合；改良版於訓練集進行五折交叉驗證選擇參數。
+5. 以固定測試集評估，並保存模型、預測結果及混淆矩陣。
+6. 網頁使用已訓練的改良模型進行辨識，須由使用者確認辨識結果。
+
+| 評估指標 | 基準 SVM | 改良 SVM |
+|---|---:|---:|
+| Accuracy | 52.0% | 68.0% |
 | Macro Precision | 0.5400 | 0.7143 |
 | Macro Recall | 0.5200 | 0.6800 |
 | Macro F1-score | 0.5028 | 0.6833 |
 | 正確辨識張數 | 26/50 | 34/50 |
 
-改良版最佳參數：C = 10、gamma = 0.0001；訓練集交叉驗證準確率 65.50%。在相同測試集上，改良版準確率增加 16 個百分點。
+改良版最佳參數為 C = 10、gamma = 0.0001，訓練交叉驗證準確率為 65.5%。相同測試集準確率提升 16 個百分點。
 
-改良版混淆矩陣（列為實際類別，欄為預測類別）：
+完整課堂版已重新處理影像、訓練兩個模型及輸出評估成果；公開版僅保留供辨識的模型與必要程式。測試影像為既有實驗資料，並非全新的外部測試集；五類以外的食材不保證正確辨識。
 
-| Actual / Predicted | apple | egg | lemon | onion | tomato |
-|---|---:|---:|---:|---:|---:|
-| apple | 6 | 1 | 2 | 1 | 0 |
-| egg | 2 | 8 | 0 | 0 | 0 |
-| lemon | 1 | 0 | 7 | 2 | 0 |
-| onion | 0 | 2 | 1 | 7 | 0 |
-| tomato | 1 | 3 | 0 | 0 | 6 |
+### 2.4 Decision Tree 料理口味推薦
 
-原組員單張辨識測試輸出為 `Predicted food: apple`，測試圖片來自既有資料集，非獨立外部驗證。原實驗環境記錄 Python 3.14.8、OpenCV 5.1.0。小型資料集、相似影像、各類資料來源差異及沿用相同測試集可能導致偏誤，因此仍應以開發過程未使用的新照片測試。此次整合沿用既有模型，未重新訓練 SVM。
+以使用者辣度、素食偏好、菜系及甜食偏好，搭配 25 道獨立食譜（R001–R025）的特徵，分類可能喜歡或不喜歡的料理。
 
-### 2.4 Machine Learning：Decision Tree 料理口味分類
+- 原始模擬資料 420 筆，含缺漏、重複與類別別名。
+- 前處理後為 40 位虛擬使用者 × 10 道料理，共 400 筆。
+- 採用依使用者分組的五折交叉驗證，避免同一使用者同時出現在訓練與測試資料。
+- 比較不同深度後，網頁採用 max_depth = 4 的 DecisionTreeClassifier。
+- 完整課堂版提供前處理 CSV、各折評估、決策樹圖、混淆矩陣及折外預測結果。
 
-使用 sklearn 的 DecisionTreeClassifier（max_depth = 4），依據使用者選擇的辣度、素食偏好、偏好料理類型及甜食偏好，搭配食譜特徵進行分類。
+| 深度 | 原始資料 Accuracy | 前處理後 Accuracy |
+|---|---:|---:|
+| 3 | 0.622 | 0.688 |
+| 4 | 0.633 | 0.735 |
+| 5 | 0.633 | 0.712 |
 
-- 原始資料：420 列模擬資料，刻意加入缺值、重複資料、不同標籤及類別別名。
-- 前處理後資料：40 位虛擬使用者 × 10 道食譜，共 400 筆。
-- 食譜特徵：25 道料理，原始來源欄位保留，料理類型、烹調方式、辣度及素食特徵為組員自行分類。
-- 評估：依虛擬使用者分組進行 5 折交叉驗證，原始及前處理後方法使用相同測試資料；同一位使用者不會同時出現在訓練與測試資料。
-- 網頁實際推論：第一次使用時，以清理後的完整模擬資料訓練並快取模型，再依偏好輸入預測各道料理，顯示可能喜歡／可能不喜歡及喜歡分數。不需要預先下載決策樹模型。
+深度 4 前處理後 Precision 為 0.719、Recall 為 0.916；多數類基準 Accuracy 為 0.595。網頁使用清理後的模擬資料建立及快取模型。結果是模擬資料之分類示範，不代表真實使用者喜好準確率；喜歡分數為葉節點正類比例，不是經校準的機率。
 
-| 深度 4 資料組別 | Accuracy | Precision | Recall | 平均訓練筆數 |
+### 2.5 K-means 食材浪費模式分群
+
+使用 200 筆模擬食材浪費紀錄，前處理驗證資料唯一性、數量守恆及合理數值範圍。以消耗比例、浪費比例及保存天數為特徵，標準化後使用 KMeans 進行分群。
+
+- 比較 k = 2、3、4、5 的 Silhouette Score（輪廓係數）。
+- 本次最佳分群為 k = 2，輪廓係數 0.3760。
+- 群組依平均浪費率排序。
+
+| 分群結果 | 批次數 | 平均消耗率 | 平均浪費率 | 平均保存天數 |
 |---|---:|---:|---:|---:|
-| 原始 | 0.633 | 0.662 | 0.793 | 78.4 |
-| 前處理後 | 0.735 | 0.719 | 0.916 | 320.0 |
-| 多數類基準 | 0.595 | 0.595 | 1.000 | 320.0 |
+| 較低浪費率群組 | 131 | 67.7% | 8.7% | 7.0 |
+| 較高浪費率群組 | 69 | 18.5% | 53.2% | 8.3 |
 
-前處理後準確率為 73.5%，較原始 63.3% 增加 10.2 個百分點。本結果只展示模擬資料前處理及分類流程，並非真實使用者準確率。分數是決策樹葉節點的正類比例，不是經校準的實際喜好機率。
+網頁「浪費分析」可執行分群、檢視群組特徵與圖表。完整課堂版另保留群組紀錄、k 值比較及視覺化。分群對象為模擬食材批次，並非真實家庭或使用者；輪廓係數不是分類準確率。
 
-決策樹不考量目前庫存、效期及過敏原；蛋奶素選項另依食譜資料的 vegetarian_ovo 欄位過濾，完整實際成分仍須自行確認。
+### 2.6 Linear Regression 食材消耗量預測
+
+使用 200 筆模擬浪費紀錄，以食材種類（OneHotEncoder）、購買數量及保存天數為輸入，消耗數量為預測目標。先分割 160 筆訓練資料及 40 筆測試資料，再擬合資料轉換器與 LinearRegression；不將剩餘、浪費數量或衍生消耗率放入輸入特徵，以避免目標資訊洩漏。
+
+| 模型 | MAE | RMSE | R² |
+|---|---:|---:|---:|
+| Linear Regression | 2.918 | 3.701 | 0.315 |
+| 訓練集消耗平均值基準 | 3.677 | 4.526 | -0.025 |
+| 購買量一半基準 | 2.938 | 3.731 | 0.304 |
+
+網頁可依食材種類、模擬購買量及假定保存天數顯示消耗量與未消耗量估算。完整課堂版另提供預測與實際值比較圖、測試預測 CSV 及模型評估。模型在模擬測試集僅略優於購買量一半的簡單基準，不代表能精準預測真實採買，未消耗量亦不等於浪費量。
 
 ## 3. 系統架構與運作流程
 
 ```text
-使用者（瀏覽器）
-       │
-       ▼
-web/index.html + style.css + app.js
-       │ HTTP / JSON API
-       ▼
-code/app.py（FoodManager 主程式） ─ code/public_app.py（公開 WSGI 入口）
-       │
-       ├── forward_chaining.py + rules.json  → 效期推論與 Fire Log
-       ├── menu_search.py + recipes.json     → 料理規劃
-       ├── predict_food.py + SVM model       → 食材辨識
-       └── decision_tree.py + taste 資料     → 口味偏好分類
+使用者（電腦／手機瀏覽器）
+            │
+            ▼
+      Web 前端介面
+  HTML + CSS + JavaScript
+            │ HTTP / JSON API
+            ▼
+       Python 後端
+    app.py / public_app.py
+            │
+            ├── Rule Base + Forward Chaining → 效期推論與 Fire Log
+            ├── Searching                   → 料理規劃與成本比較
+            ├── SVM                         → 食材影像辨識
+            ├── Decision Tree               → 口味推薦
+            ├── K-means                     → 浪費模式分群
+            └── Linear Regression           → 消耗量情境預測
+            │
+            ▼
+     input/ 資料與 output/ 模型
 ```
 
-網頁功能分為總覽、食材庫存、食材登入、效期推論、料理規劃、口味推薦及浪費分析。
+## 4. GitHub 專案層級與資料夾用途
 
-## 4. 專案層級結構
-
-以下以解壓縮後的實際專案根目錄 `AI2026F_FoodManager_Public/` 為準。外層 `foodmanager-main/` 為 ZIP 包裝資料夾。
+目前 GitHub repository 的專案結構應如下，根目錄放置本說明文件，不需要額外的 `foodmanager-main_1220` 資料夾。
 
 ```text
-AI2026F_FoodManager_Public/
-├── code/
-│   ├── app.py
-│   ├── public_app.py
-│   ├── forward_chaining.py
-│   ├── menu_search.py
-│   ├── preprocess_data.py
-│   ├── train_svm_improved.py
-│   ├── predict_food.py
-│   ├── make_taste_dataset.py
-│   ├── decision_tree.py
-│   ├── test_forward_chaining.py
-│   ├── test_menu_search.py
-│   ├── test_public_app.py
-│   └── test_decision_tree.py
-├── input/
-│   ├── rules.json
-│   ├── inventory.json
-│   ├── inventory_insufficient.json
-│   ├── search_inventory.json
-│   ├── search_config.json
-│   ├── search_config_no_purchase.json
-│   ├── recipes.json
-│   ├── recipes_demo.json
-│   ├── raw_waste_log.csv
-│   ├── recipe_features.csv
-│   ├── recipes_decision_tree.json
-│   ├── taste_raw.csv
-│   └── taste_clean_truth.csv
-├── output/
-│   ├── search_demo_reasoning/
-│   │   └── reasoning_result.json
-│   ├── svm_improved/
-│   │   ├── svm_model.joblib
-│   │   └── svm_model_info.json
-│   ├── decision_tree_folds.csv
-│   ├── decision_tree_summary.csv
-│   └── decision_tree_example_tree.txt
-├── web/
-│   ├── index.html
-│   ├── style.css
-│   └── app.js
-├── Dockerfile
-├── render.yaml
-├── requirements.txt
-└── README.md
+foodmanager/
+├── README.md
+└── AI2026F_FoodManager_Public/
+    ├── code/
+    │   ├── app.py
+    │   ├── public_app.py
+    │   ├── forward_chaining.py
+    │   ├── menu_search.py
+    │   ├── preprocess_data.py
+    │   ├── train_svm_improved.py
+    │   ├── predict_food.py
+    │   ├── decision_tree.py
+    │   ├── waste_data.py
+    │   ├── kmeans_waste.py
+    │   └── linear_regression.py
+    ├── input/
+    │   ├── rules.json
+    │   ├── recipes.json
+    │   ├── search_inventory.json
+    │   ├── search_config.json
+    │   ├── raw_waste_log.csv
+    │   ├── taste_raw.csv
+    │   ├── taste_clean_truth.csv
+    │   ├── recipe_features.csv
+    │   └── recipes_decision_tree.json
+    ├── output/
+    │   ├── svm_improved/
+    │   │   ├── svm_model.joblib
+    │   │   └── svm_model_info.json
+    │   └── decision_tree_summary.csv
+    ├── web/
+    │   ├── index.html
+    │   ├── style.css
+    │   └── app.js
+    ├── .dockerignore
+    ├── Dockerfile
+    ├── render.yaml
+    └── requirements.txt
 ```
 
-### 4.1 程式及資料用途
+上列以最新版公開部署 ZIP 的執行檔案為準；內層簡短的 README 如已移到 GitHub 根目錄，便不需重複保留。
 
-| 路徑 | 功能 |
+| 資料夾／檔案 | 用途 |
 |---|---|
-| `code/app.py` | FoodManager 本機主程式與 JSON API；含 POST /api/decision-tree |
-| `code/public_app.py` | 公開部署 WSGI 入口、匿名暫存工作階段 |
-| `code/forward_chaining.py` | 前向推論引擎 |
-| `code/menu_search.py` | 菜單搜尋、成本與演算法比較 |
-| `code/preprocess_data.py` | 原有影像前處理 |
-| `code/train_svm_improved.py` | 改良版 SVM 訓練 |
-| `code/predict_food.py` | SVM 單張食材照片辨識 |
-| `code/make_taste_dataset.py` | 產生模擬口味資料 |
-| `code/decision_tree.py` | 決策樹前處理、訓練、評估及線上預測 |
-| `code/test_*.py` | 各功能自動化測試 |
-| `input/rules.json` | 知識庫規則與來源 |
-| `input/inventory*.json` | 推論測試庫存 |
-| `input/search_inventory.json`、`search_config*.json` | 搜尋測試庫存與條件 |
-| `input/recipes.json`、`recipes_demo.json` | 搜尋用 20 道示範食譜（M01–M20） |
-| `input/raw_waste_log.csv` | 200 筆模擬浪費紀錄 |
-| `input/recipe_features.csv` | 決策樹食譜特徵 |
-| `input/recipes_decision_tree.json` | 決策樹 25 道食譜（R001–R025） |
-| `input/taste_raw.csv` | 模擬原始口味資料 |
-| `input/taste_clean_truth.csv` | 模擬乾淨標準答案（離線評估） |
-| `output/search_demo_reasoning/` | 示範推論結果 |
-| `output/svm_improved/` | 既有改良版 SVM 模型與模型資訊 |
-| `output/decision_tree_folds.csv` | 各深度與各折評估結果 |
-| `output/decision_tree_summary.csv` | 各深度平均 Accuracy、Precision、Recall |
-| `output/decision_tree_example_tree.txt` | 深度 4 第一折決策樹文字範例 |
-| `web/` | HTML 介面、CSS 樣式、JavaScript 互動 |
-| `requirements.txt` | Python 套件清單（保留既有模型相容版本設定） |
-| `Dockerfile`、`render.yaml` | Render 容器、啟動與健康檢查設定 |
+| [code/](AI2026F_FoodManager_Public/code/) | Python 主程式、資料前處理及人工智慧方法 |
+| [input/](AI2026F_FoodManager_Public/input/) | 知識規則庫、食譜、示範庫存與模擬訓練資料 |
+| [output/](AI2026F_FoodManager_Public/output/) | 已訓練 SVM 模型、模型資訊及決策樹摘要 |
+| [web/](AI2026F_FoodManager_Public/web/) | 網頁結構、樣式及互動程式 |
+| [requirements.txt](AI2026F_FoodManager_Public/requirements.txt) | Python 套件及版本 |
+| [Dockerfile](AI2026F_FoodManager_Public/Dockerfile) | 容器建置、系統函式庫與服務啟動設定 |
+| [render.yaml](AI2026F_FoodManager_Public/render.yaml) | Render 部署參考設定及健康檢查路徑 |
+| .dockerignore | 容器建置時排除不需要的資料 |
+| README.md | 專案功能、方法、架構、實驗結果及操作說明 |
 
-本機首次運行可能產生 `data/` 資料夾，用來儲存本機狀態；其非原始交付資料，亦不應上傳私人庫存至公開網站。
+### 4.1 主要 Python 程式用途
+
+| 程式 | 說明 |
+|---|---|
+| app.py | 本機網頁主程式、庫存管理及 API |
+| public_app.py | 公開部署 WSGI 入口、獨立匿名工作階段 |
+| forward_chaining.py | 產生式系統及前向推論引擎 |
+| menu_search.py | BFS、UCS、Greedy、A* 料理規劃 |
+| preprocess_data.py | 影像前處理與食材特徵處理 |
+| train_svm_improved.py | SVM 改良特徵與訓練程式（完整重訓需私人訓練資料） |
+| predict_food.py | 載入已訓練模型並辨識食材影像 |
+| decision_tree.py | 口味資料前處理、訓練、評估與預測 |
+| waste_data.py | 浪費紀錄共用資料前處理 |
+| kmeans_waste.py | K-means 分群、評估與結果輸出 |
+| linear_regression.py | 線性迴歸訓練、評估及情境預測 |
+
+### 4.2 公開部署版與私人課堂完整版的差異
+
+| 項目 | 公開部署版 | 私人課堂完整版 |
+|---|---|---|
+| 網頁及所有已整合 AI 功能 | 有 | 有 |
+| SVM 已訓練改良模型 | 有 | 有 |
+| SVM 原始及前處理影像、特徵 CSV | 不公開 | 有 |
+| 基準模型訓練、完整評估及圖表 | 不全量公開 | 有 |
+| 決策樹、K-means、迴歸完整離線成果 | 僅保留公開執行所需及決策樹摘要 | 有 |
+| 自動測試程式、瀏覽器測試截圖 | 不包含 | 有 |
+| doc/readme.txt、來源及設計說明 | 不包含 | 有 |
+| library/ 套件說明 | 不包含 | 有（套件依 requirements.txt 安裝） |
+
+完整的私人課堂專案名稱為 `AI2026F_FoodManager`，包含 code、input、output、doc、library、web 等資料夾。正式書面報告、簡報、組員分工與錄影等課程繳交要求須另行完成及確認。
 
 ## 5. 本機執行方式
 
-### 5.1 環境
+### 5.1 執行環境
 
-- 建議使用專案既有 Python／Anaconda 環境。
-- Python 依賴請參照 `requirements.txt`。決策樹需要 numpy、pandas、scikit-learn；影像辨識另需 OpenCV、joblib、Pillow，以及條碼辨識的 pyzbar 與系統 ZBar 函式庫。
-- 原模型資訊記錄的 scikit-learn 1.9.1 為本包原先的部署版本設定。請勿僅為重新安裝套件而任意更改 SVM 的版本；部署前仍需確認真實相容性。
+建議 Python 3.12，使用 Python、Anaconda 或終端機環境。專案依賴 NumPy、pandas、scikit-learn、OpenCV、Pillow、joblib、pyzbar、Matplotlib 等套件；實際安裝版本以 requirements.txt 為準。原驗證環境為 Linux、Python 3.12.16、scikit-learn 1.9.1。不同平台仍需確認套件與預訓練模型相容性。
 
-若在現有 Anaconda 環境缺少決策樹相關套件，請先確認環境及既有模型版本，補齊 numpy、pandas、scikit-learn。
+條碼辨識需系統 ZBar 函式庫。macOS 若已安裝 Homebrew，可使用 `brew install zbar`；Dockerfile 已包含 Linux 所需的系統依賴。
 
-### 5.2 啟動系統（Mac Terminal／Anaconda 環境）
+### 5.2 安裝及啟動
 
-1. 解壓縮 ZIP。
-2. 在 Terminal 使用 `cd` 進入內層 `AI2026F_FoodManager_Public`，例如：
-
-   ```bash
-   cd "/實際路徑/foodmanager-main/AI2026F_FoodManager_Public"
-   ```
-
-3. 啟動本機主程式：
-
-   ```bash
-   python3 code/app.py
-   ```
-
-4. 瀏覽器開啟 http://127.0.0.1:8000 。如要停止程式，在 Terminal 按 Control+C。
-
-Windows 可依實際安裝環境使用 `python code/app.py`。
-
-### 5.3 功能操作
-
-1. 食材登入：輸入食材、保存資訊、數量等；影像或條碼辨識後須人工確認。
-2. 食材庫存：管理已輸入的食材。
-3. 效期推論：查看推論結果與 Fired Rules。
-4. 料理規劃：比較搜尋演算法的料理規劃結果。
-5. 口味推薦：選擇四項口味偏好後，按下「執行決策樹預測」。
-6. 浪費分析：查看模擬浪費資料的描述性統計，並非 K-means 或 Linear Regression 的預測。
-
-### 5.4 重新執行決策樹評估（非啟動網站必要步驟）
-
-在專案根目錄執行：
+下載並解壓縮 repository，於 Terminal 進入內層部署資料夾：
 
 ```bash
-python3 code/decision_tree.py
-python3 code/test_decision_tree.py
+cd "/實際路徑/foodmanager-main/AI2026F_FoodManager_Public"
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python code/app.py
 ```
 
-如需重新建立模擬資料，另執行 `python3 code/make_taste_dataset.py`（會重新產生輸入資料，正常使用網站不必執行）。
+請將 cd 路徑修改為實際資料夾名稱。若已在相容的 Anaconda 環境，可直接啟用該環境、安裝依賴再執行，不需另外建立 venv。
 
-### 5.5 SVM 原始訓練實驗（只在具備完整訓練資料的原課堂專案執行）
+開啟瀏覽器：http://127.0.0.1:8000
 
-原課堂專案另外包含 `input/raw_images/`、`input/processed_images/`、`input/raw_food_features.csv`、`input/processed_food_features.csv`、`code/train_svm.py`、`output/svm/` 與 `doc/` 中的來源及檔名對照等；**上述資料不包含在本公開部署 ZIP 中**。
+停止本機服務：於 Terminal 按 Control+C。
 
-有完整原始資料及基準訓練程式時，才可在原課堂專案根目錄執行以下指令（以 macOS/Linux 路徑為例；Windows 可依環境使用 python）：
+正常操作網頁不必重新訓練 SVM；本機資料可能儲存在執行時建立的 data/ 資料夾。不要將其中的私人庫存上傳至公開 repository。
 
-```bash
-python3 -c "import runpy; runpy.run_path('code/preprocess_data.py')['process_food_images']()"
-python3 code/train_svm.py
-python3 code/train_svm_improved.py
-python3 code/predict_food.py input/raw_images/apple/apple_001.jpg
-```
+### 5.3 網頁操作
 
-本部署版已有 `output/svm_improved/svm_model.joblib`，正常使用網站不必重新訓練。
+1. **總覽：** 查看食材庫存、即期提醒與 AI 方法。
+2. **食材登入：** 手動輸入、照片辨識或條碼辨識，人工核對後儲存。
+3. **食材庫存：** 查看、編輯與刪除食材批次。
+4. **效期推論：** 檢視保存估算、規則來源及依序 Fired Rules。
+5. **料理規劃：** 選擇規劃天數及條件，比較搜尋方法，檢視正常與無解狀態。
+6. **口味推薦：** 輸入偏好，執行決策樹分類。
+7. **浪費分析：** 檢視描述性統計、執行 K-means 分群及 Linear Regression 預測。
 
 ## 6. GitHub 與 Render 部署
 
-若已建立 GitHub repository 或 Render 服務，更新原本部署根目錄中的檔案即可，不必重新建立服務。保持現有的 Root Directory 設定與相對路徑一致：若 GitHub 根目錄有外層包裝，Render 的根目錄應指向 `AI2026F_FoodManager_Public`；若直接上傳內層內容，則以 GitHub 根目錄為部署根目錄。
+本 repository 使用 GitHub 保存公開部署程式，並以 Render 提供網頁服務。
 
-首次建立服務時，可依原部署規劃：
+本專案現有的部署設定：
 
-1. 建立 Private GitHub repository，上傳內層專案內容，確認部署根目錄內有 Dockerfile、requirements.txt、render.yaml、code/、input/、output/、web/。
-2. 在 https://dashboard.render.com/ 連接 GitHub 並建立 Web Service。
-3. Runtime 選 Docker；原設定使用 Free 方案，Health Check Path 設 `/healthz`。
-4. 建置成功並顯示 Live 後，以 Render 提供的正式 HTTPS 網址開啟網站。
-5. 使用電腦與手機各自開啟網站，驗證新增食材、Fire Log、料理搜尋、決策樹口味推薦，以及不同瀏覽器庫存隔離。
+| 設定項目 | 設定值 |
+|---|---|
+| Branch | main |
+| Root Directory | AI2026F_FoodManager_Public |
+| Runtime | Docker |
+| Dockerfile | ./Dockerfile |
+| Health Check Path | /healthz |
+| 啟動入口 | public_app:application |
+| 服務程序 | Gunicorn，1 worker、2 threads |
 
-系統使用 Render 提供的 RENDER_EXTERNAL_URL 確認 Host 與 Origin；如使用自訂網域，將 PUBLIC_ORIGIN 設定為完整 HTTPS 網址（不含結尾斜線）。
-Dockerfile 使用 PORT 環境變數（預設 10000），以 Gunicorn 單 worker、2 threads 啟動 `public_app:application`；因匿名庫存在程序內暫存，不宜自行增加 worker 數量。
+更新既有服務時：
 
-原部署規劃參考：
-- https://render.com/docs/docker
-- https://render.com/docs/web-services
-- https://render.com/docs/free
-- https://render.com/docs/environment-variables
+1. 確認 GitHub 根目錄包含 AI2026F_FoodManager_Public/ 與本 README。
+2. 確認 Render 的 Root Directory 為 AI2026F_FoodManager_Public，與 GitHub 層級一致。
+3. 確認 Render 部署最新 main commit；未自動部署時，使用 Manual Deploy → Deploy latest commit。
+4. 確認建置及健康檢查成功，開啟正式網址測試各項功能。
 
-## 7. 測試與驗證
+公開模式以匿名工作階段隔離不同瀏覽器的暫存庫存；閒置約 2 小時、清除 cookie 或服務重啟後，資料可能重設。不適合自行增加 worker 數量或作正式永久資料庫使用。
 
-在專案根目錄執行：
+## 7. 模型驗證與系統測試
+
+1220 完整課堂版已有以下本機測試紀錄：
+
+| 自動化測試 | 通過數 |
+|---|---:|
+| Rule Base／Forward Chaining | 15 |
+| Searching | 16 |
+| 公開 WSGI 入口 | 8 |
+| Decision Tree | 7 |
+| 完整模型與系統整合 | 10 |
+| **合計** | **56** |
+
+另以真實 Chromium 瀏覽器及本機 Gunicorn HTTP 服務完成 8 項操作檢查：
+
+- 首頁及示範庫存
+- SVM 實際照片與 EAN-13 條碼辨識
+- 新增食材與 Fire Log
+- 正常料理搜尋及無解狀態
+- Decision Tree 口味推薦
+- K-means 分群及 Linear Regression 預測
+- 手機尺寸及獨立工作階段
+- 無未捕捉的 JavaScript 錯誤
+
+完整測試程式、測試輸出與畫面截圖存於私人課堂完整版的 code/ 及 output/verification/；公開部署 ZIP 另經公開 API 驗證。
+
+完整課堂專案可在已安裝依賴的專案根目錄重新執行：
 
 ```bash
-python3 code/test_forward_chaining.py
-python3 code/test_menu_search.py
-python3 code/test_public_app.py
-python3 code/test_decision_tree.py
+python code/run_all.py
+python code/run_all.py --retrain
 ```
 
-| 測試項目 | 上次整合驗證 |
-|---|---:|
-| 規則引擎／前向推論 | 15 項通過 |
-| 料理搜尋 | 16 項通過 |
-| 公開 WSGI 入口 | 8 項通過 |
-| Decision Tree | 7 項通過 |
-| **合計** | **46 項通過** |
+第一條指令執行測試，第二條指令重新前處理、訓練、評估、輸出圖表及測試。這兩條指令只適用於私人課堂完整版，不適用於缺少訓練資料與測試程式的公開部署版。
 
-公開入口測試涵蓋瀏覽器間匿名庫存隔離、推論與搜尋、跨來源防護、未知工作階段拒絕存取、原始檔案不得由 URL 下載、閒置清理。
-Decision Tree 測試涵蓋真實模型輸出、不同偏好、輸入驗證、素食標示過濾、模型快取、原庫存與搜尋食譜保持不變、公開 API。
+上述紀錄為先前本機驗證結果，並非本次 Render 上線結果。最新 GitHub commit 的實際 Render 建置、外部網頁及真實手機相機仍須部署後確認。
 
-決策樹上次整合以 scikit-learn 1.8.0 重跑離線評估，結果與組員報告相符。JavaScript 語法及後端 API 已驗證；當時環境的 Chromium 執行檔缺失，未完成實際瀏覽器畫面驗證。GitHub、Render/Docker 建置、真實手機拍照辨識及原部署版 SVM 的套件相容性仍需實際確認。此次 README 整理未更動程式或重新進行模型訓練。
+## 8. 開發技術
 
-## 8. 限制與公開展示注意事項
+| 類別 | 技術 |
+|---|---|
+| 前端 | HTML、CSS、JavaScript |
+| 後端 | Python、HTTP／JSON API、WSGI |
+| 資料處理 | NumPy、pandas |
+| 影像及條碼 | OpenCV、Pillow、pyzbar |
+| 機器學習 | scikit-learn |
+| 視覺化 | Matplotlib、網頁圖表 |
+| 版本管理 | GitHub |
+| 網頁部署 | Docker、Gunicorn、Render |
 
-- 本專案僅為匿名、暫存的課堂示範，不是正式的永久資料庫或有帳號的商業服務。每個瀏覽器有獨立的工作階段 cookie；閒置約 2 小時、清除 cookie 或服務重啟後，資料可能重設。
-- 示範資料包括 10 筆搜尋庫存、16 條規則、20 道搜尋食譜、25 道決策樹食譜、200 筆模擬浪費紀錄與模擬口味資料。
-- 不應上傳個人資訊、私人照片、正式庫存或密碼。對外部署前須取得組員同意，確認模型、食譜及影像資料來源與授權。
-- 影像辨識需使用者確認；效期估算、食譜與素食標籤都不能作食品安全、過敏原或實際飲食限制的保證。
-- 決策樹評估只代表模擬資料；SVM 尚需獨立新照片驗證。不同模型的資料及指標不可直接比較。
-- Free 方案可能休眠或限制記憶體，保留現有方案設定，實際運行狀況需部署後驗證。
-- 下一階段仍需視實際分工確認並整合 KNN、K-means、Linear Regression，以及正式搜尋食譜資料。
+## 9. 系統限制與後續發展
 
+- 效期、料理及過敏原標籤僅供課堂示範與規劃參考，不能據此判斷食材是否安全可食用。
+- SVM 僅訓練五類食材，需增加獨立、新來源的測試影像。
+- 決策樹、K-means 及迴歸以模擬資料示範，仍需真實且依法取得的資料驗證。
+- 搜尋及決策樹使用不同示範食譜庫，不能將兩者的編號直接互換。
+- 公開服務為匿名暫存模式，資料不保證永久保存。
+- 公開前應取得組員同意，確認模型、影像及食譜的公開授權；不得上傳私人照片、庫存、帳號密碼或個人資料。
+- 未來可增加更多食材種類、真實使用紀錄及更完整的資料保存機制。KNN 為先前構想，尚未實作，不列為本版已完成方法。
+
+## 10. 專題結論
+
+本系統透過規則庫、邏輯推論、搜尋與非深度學習的機器學習方法，將食材影像辨識、效期估算、料理規劃、口味推薦與浪費分析整合至同一網頁，展示人工智慧應用於日常食材管理的可行性。使用者可依據系統提供的資訊輔助規劃，並在實際操作時自行確認食材、保存狀況及料理條件。
