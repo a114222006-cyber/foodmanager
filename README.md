@@ -163,7 +163,7 @@
 
 ## 4. GitHub 專案層級與資料夾用途
 
-目前 GitHub repository 的專案結構應如下，根目錄放置本說明文件，不需要額外的 `foodmanager-main_1220` 資料夾。
+目前 GitHub repository 的專案結構應如下，根目錄放置本說明文件。
 
 ```text
 foodmanager/
@@ -206,7 +206,7 @@ foodmanager/
     └── requirements.txt
 ```
 
-上列以最新版公開部署 ZIP 的執行檔案為準；內層簡短的 README 如已移到 GitHub 根目錄，便不需重複保留。
+上列以最新版公開部署 ZIP 的執行檔案為準
 
 | 資料夾／檔案 | 用途 |
 |---|---|
@@ -273,7 +273,7 @@ python code/app.py
 
 請將 cd 路徑修改為實際資料夾名稱。若已在相容的 Anaconda 環境，可直接啟用該環境、安裝依賴再執行，不需另外建立 venv。
 
-開啟瀏覽器：http://127.0.0.1:8000
+開啟瀏覽器：https://foodmanager-nwem.onrender.com
 
 停止本機服務：於 Terminal 按 Control+C。
 
