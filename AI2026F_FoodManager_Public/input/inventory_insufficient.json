@@ -1,0 +1,8 @@
+{
+  "description": "模擬案例：同一批庫存含可推論的菠菜與規則庫未涵蓋的番茄。",
+  "as_of": "2026-12-12",
+  "items": [
+    {"id":"F001","food":"菠菜","form":"fresh_whole","quantity":2,"unit":"份","storage":"refrigerated","compartment":"蔬菜層","stored_days":2,"temperature_c":4,"proper_storage":true},
+    {"id":"F003","food":"番茄","form":"fresh_whole","quantity":1,"unit":"顆","storage":"refrigerated","compartment":"蔬菜層","stored_days":1,"temperature_c":4,"proper_storage":true}
+  ]
+}

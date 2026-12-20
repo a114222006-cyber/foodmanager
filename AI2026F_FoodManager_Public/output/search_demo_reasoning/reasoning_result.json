@@ -1,0 +1,1343 @@
+{
+  "as_of": "2026-12-12",
+  "notice": "課堂規劃估算，不是食品安全或可食性判定。來源建議須符合保存條件；應優先遵循商品標示及實際食品安全指引。冷凍天數僅表示品質估算。",
+  "stop_reason": "goal_reached",
+  "match_rounds": 11,
+  "rules_in_bank": 16,
+  "fire_count": 10,
+  "fire_log": [
+    {
+      "step": 1,
+      "rule_id": "R1",
+      "category": "保存期限",
+      "target": [
+        "S003"
+      ],
+      "matched_facts": {
+        "S003": [
+          {
+            "field": "food_code",
+            "actual": "egg",
+            "op": "in",
+            "expected": [
+              "egg"
+            ]
+          },
+          {
+            "field": "form",
+            "actual": "raw_shell",
+            "op": "in",
+            "expected": [
+              "raw_shell"
+            ]
+          },
+          {
+            "field": "storage",
+            "actual": "refrigerated",
+            "op": "eq",
+            "expected": "refrigerated"
+          },
+          {
+            "field": "proper_storage",
+            "actual": true,
+            "op": "eq",
+            "expected": true
+          },
+          {
+            "field": "temperature_c",
+            "actual": 4,
+            "op": "lte",
+            "expected": 4
+          }
+        ]
+      },
+      "conclusion": {
+        "action": "set_shelf_life",
+        "shelf_life_days": 21,
+        "estimate_type": "保存期限估算",
+        "stored_days": 19,
+        "remaining_days": 2
+      },
+      "before": {
+        "S003": {
+          "id": "S003",
+          "food": "雞蛋",
+          "food_code": "egg",
+          "form": "raw_shell",
+          "quantity": 4,
+          "unit": "顆",
+          "storage": "refrigerated",
+          "compartment": "冷藏",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 19,
+          "shelf_life_days": null,
+          "remaining_days": null,
+          "estimate_type": null,
+          "shelf_rule": null,
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "after": {
+        "S003": {
+          "id": "S003",
+          "food": "雞蛋",
+          "food_code": "egg",
+          "form": "raw_shell",
+          "quantity": 4,
+          "unit": "顆",
+          "storage": "refrigerated",
+          "compartment": "冷藏",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 19,
+          "shelf_life_days": 21,
+          "remaining_days": 2,
+          "estimate_type": "保存期限估算",
+          "shelf_rule": "R1",
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "source_id": [
+        "2",
+        "1"
+      ],
+      "source_note": "完整帶殼生蛋；冷藏 3–5 週。",
+      "sources": [
+        {
+          "id": "2",
+          "title": "FDA – How to Cut Food Waste and Maintain Food Safety",
+          "url": "https://www.fda.gov/media/101389/download",
+          "locator": "第 4 頁 Refrigerator & Freezer Storage Chart"
+        },
+        {
+          "id": "1",
+          "title": "FoodSafety.gov – Cold Food Storage Chart",
+          "url": "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+          "locator": "Cold Food Storage Chart；肉品與蛋類；冷藏 ≤4°C，冷凍 ≤−18°C"
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "rule_id": "R2",
+      "category": "保存期限",
+      "target": [
+        "S004"
+      ],
+      "matched_facts": {
+        "S004": [
+          {
+            "field": "food_code",
+            "actual": "ground_meat",
+            "op": "in",
+            "expected": [
+              "ground_meat"
+            ]
+          },
+          {
+            "field": "form",
+            "actual": "raw_ground",
+            "op": "in",
+            "expected": [
+              "raw_ground"
+            ]
+          },
+          {
+            "field": "storage",
+            "actual": "refrigerated",
+            "op": "eq",
+            "expected": "refrigerated"
+          },
+          {
+            "field": "proper_storage",
+            "actual": true,
+            "op": "eq",
+            "expected": true
+          },
+          {
+            "field": "temperature_c",
+            "actual": 4,
+            "op": "lte",
+            "expected": 4
+          }
+        ]
+      },
+      "conclusion": {
+        "action": "set_shelf_life",
+        "shelf_life_days": 1,
+        "estimate_type": "保存期限估算",
+        "stored_days": 0,
+        "remaining_days": 1
+      },
+      "before": {
+        "S004": {
+          "id": "S004",
+          "food": "絞肉",
+          "food_code": "ground_meat",
+          "form": "raw_ground",
+          "quantity": 2,
+          "unit": "份",
+          "storage": "refrigerated",
+          "compartment": "冷藏",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 0,
+          "shelf_life_days": null,
+          "remaining_days": null,
+          "estimate_type": null,
+          "shelf_rule": null,
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "after": {
+        "S004": {
+          "id": "S004",
+          "food": "絞肉",
+          "food_code": "ground_meat",
+          "form": "raw_ground",
+          "quantity": 2,
+          "unit": "份",
+          "storage": "refrigerated",
+          "compartment": "冷藏",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 0,
+          "shelf_life_days": 1,
+          "remaining_days": 1,
+          "estimate_type": "保存期限估算",
+          "shelf_rule": "R2",
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "source_id": [
+        "1"
+      ],
+      "source_note": "新鮮生絞肉（含絞禽肉）；冷藏 1–2 天。",
+      "sources": [
+        {
+          "id": "1",
+          "title": "FoodSafety.gov – Cold Food Storage Chart",
+          "url": "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+          "locator": "Cold Food Storage Chart；肉品與蛋類；冷藏 ≤4°C，冷凍 ≤−18°C"
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "rule_id": "R4",
+      "category": "保存期限",
+      "target": [
+        "S005"
+      ],
+      "matched_facts": {
+        "S005": [
+          {
+            "field": "food_code",
+            "actual": "whole_cut_meat",
+            "op": "in",
+            "expected": [
+              "whole_cut_meat"
+            ]
+          },
+          {
+            "field": "form",
+            "actual": "raw_cut",
+            "op": "in",
+            "expected": [
+              "raw_cut"
+            ]
+          },
+          {
+            "field": "storage",
+            "actual": "refrigerated",
+            "op": "eq",
+            "expected": "refrigerated"
+          },
+          {
+            "field": "proper_storage",
+            "actual": true,
+            "op": "eq",
+            "expected": true
+          },
+          {
+            "field": "temperature_c",
+            "actual": 4,
+            "op": "lte",
+            "expected": 4
+          }
+        ]
+      },
+      "conclusion": {
+        "action": "set_shelf_life",
+        "shelf_life_days": 3,
+        "estimate_type": "保存期限估算",
+        "stored_days": 0,
+        "remaining_days": 3
+      },
+      "before": {
+        "S005": {
+          "id": "S005",
+          "food": "整塊肉",
+          "food_code": "whole_cut_meat",
+          "form": "raw_cut",
+          "quantity": 1,
+          "unit": "份",
+          "storage": "refrigerated",
+          "compartment": "冷藏",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 0,
+          "shelf_life_days": null,
+          "remaining_days": null,
+          "estimate_type": null,
+          "shelf_rule": null,
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "after": {
+        "S005": {
+          "id": "S005",
+          "food": "整塊肉",
+          "food_code": "whole_cut_meat",
+          "form": "raw_cut",
+          "quantity": 1,
+          "unit": "份",
+          "storage": "refrigerated",
+          "compartment": "冷藏",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 0,
+          "shelf_life_days": 3,
+          "remaining_days": 3,
+          "estimate_type": "保存期限估算",
+          "shelf_rule": "R4",
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "source_id": [
+        "1"
+      ],
+      "source_note": "新鮮牛、犢牛、羊、豬的整塊肉排或烤肉塊；冷藏 3–5 天，不適用禽肉。",
+      "sources": [
+        {
+          "id": "1",
+          "title": "FoodSafety.gov – Cold Food Storage Chart",
+          "url": "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+          "locator": "Cold Food Storage Chart；肉品與蛋類；冷藏 ≤4°C，冷凍 ≤−18°C"
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "rule_id": "R7",
+      "category": "保存期限",
+      "target": [
+        "S001"
+      ],
+      "matched_facts": {
+        "S001": [
+          {
+            "field": "food_code",
+            "actual": "spinach",
+            "op": "in",
+            "expected": [
+              "spinach",
+              "leaf_lettuce"
+            ]
+          },
+          {
+            "field": "form",
+            "actual": "fresh_whole",
+            "op": "in",
+            "expected": [
+              "fresh_whole"
+            ]
+          },
+          {
+            "field": "storage",
+            "actual": "refrigerated",
+            "op": "eq",
+            "expected": "refrigerated"
+          },
+          {
+            "field": "proper_storage",
+            "actual": true,
+            "op": "eq",
+            "expected": true
+          },
+          {
+            "field": "temperature_c",
+            "actual": 4,
+            "op": "lte",
+            "expected": 4
+          }
+        ]
+      },
+      "conclusion": {
+        "action": "set_shelf_life",
+        "shelf_life_days": 3,
+        "estimate_type": "品質保存估算",
+        "stored_days": 2,
+        "remaining_days": 1
+      },
+      "before": {
+        "S001": {
+          "id": "S001",
+          "food": "菠菜",
+          "food_code": "spinach",
+          "form": "fresh_whole",
+          "quantity": 4,
+          "unit": "份",
+          "storage": "refrigerated",
+          "compartment": "蔬菜層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 2,
+          "shelf_life_days": null,
+          "remaining_days": null,
+          "estimate_type": null,
+          "shelf_rule": null,
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "after": {
+        "S001": {
+          "id": "S001",
+          "food": "菠菜",
+          "food_code": "spinach",
+          "form": "fresh_whole",
+          "quantity": 4,
+          "unit": "份",
+          "storage": "refrigerated",
+          "compartment": "蔬菜層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 2,
+          "shelf_life_days": 3,
+          "remaining_days": 1,
+          "estimate_type": "品質保存估算",
+          "shelf_rule": "R7",
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "source_id": [
+        "4"
+      ],
+      "source_note": "菠菜或葉萵苣冷藏 3–7 天。",
+      "sources": [
+        {
+          "id": "4",
+          "title": "Nebraska Extension – Home Food Storage",
+          "url": "https://food.unl.edu/free-resource/food-storage/",
+          "locator": "Fruits / Vegetables tables；完整新鮮蔬果；室溫櫥櫃 10–21°C，冷藏 ≤4°C",
+          "supplement_url": "https://food.unl.edu/article/apples/"
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "rule_id": "R7",
+      "category": "保存期限",
+      "target": [
+        "S009"
+      ],
+      "matched_facts": {
+        "S009": [
+          {
+            "field": "food_code",
+            "actual": "leaf_lettuce",
+            "op": "in",
+            "expected": [
+              "spinach",
+              "leaf_lettuce"
+            ]
+          },
+          {
+            "field": "form",
+            "actual": "fresh_whole",
+            "op": "in",
+            "expected": [
+              "fresh_whole"
+            ]
+          },
+          {
+            "field": "storage",
+            "actual": "refrigerated",
+            "op": "eq",
+            "expected": "refrigerated"
+          },
+          {
+            "field": "proper_storage",
+            "actual": true,
+            "op": "eq",
+            "expected": true
+          },
+          {
+            "field": "temperature_c",
+            "actual": 4,
+            "op": "lte",
+            "expected": 4
+          }
+        ]
+      },
+      "conclusion": {
+        "action": "set_shelf_life",
+        "shelf_life_days": 3,
+        "estimate_type": "品質保存估算",
+        "stored_days": 1,
+        "remaining_days": 2
+      },
+      "before": {
+        "S009": {
+          "id": "S009",
+          "food": "葉萵苣",
+          "food_code": "leaf_lettuce",
+          "form": "fresh_whole",
+          "quantity": 1,
+          "unit": "份",
+          "storage": "refrigerated",
+          "compartment": "蔬菜層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 1,
+          "shelf_life_days": null,
+          "remaining_days": null,
+          "estimate_type": null,
+          "shelf_rule": null,
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "after": {
+        "S009": {
+          "id": "S009",
+          "food": "葉萵苣",
+          "food_code": "leaf_lettuce",
+          "form": "fresh_whole",
+          "quantity": 1,
+          "unit": "份",
+          "storage": "refrigerated",
+          "compartment": "蔬菜層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 1,
+          "shelf_life_days": 3,
+          "remaining_days": 2,
+          "estimate_type": "品質保存估算",
+          "shelf_rule": "R7",
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "source_id": [
+        "4"
+      ],
+      "source_note": "菠菜或葉萵苣冷藏 3–7 天。",
+      "sources": [
+        {
+          "id": "4",
+          "title": "Nebraska Extension – Home Food Storage",
+          "url": "https://food.unl.edu/free-resource/food-storage/",
+          "locator": "Fruits / Vegetables tables；完整新鮮蔬果；室溫櫥櫃 10–21°C，冷藏 ≤4°C",
+          "supplement_url": "https://food.unl.edu/article/apples/"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "rule_id": "R8",
+      "category": "保存期限",
+      "target": [
+        "S002"
+      ],
+      "matched_facts": {
+        "S002": [
+          {
+            "field": "food_code",
+            "actual": "apple",
+            "op": "in",
+            "expected": [
+              "apple"
+            ]
+          },
+          {
+            "field": "form",
+            "actual": "fresh_whole",
+            "op": "in",
+            "expected": [
+              "fresh_whole"
+            ]
+          },
+          {
+            "field": "storage",
+            "actual": "refrigerated",
+            "op": "eq",
+            "expected": "refrigerated"
+          },
+          {
+            "field": "proper_storage",
+            "actual": true,
+            "op": "eq",
+            "expected": true
+          },
+          {
+            "field": "temperature_c",
+            "actual": 4,
+            "op": "lte",
+            "expected": 4
+          }
+        ]
+      },
+      "conclusion": {
+        "action": "set_shelf_life",
+        "shelf_life_days": 28,
+        "estimate_type": "品質保存估算",
+        "stored_days": 26,
+        "remaining_days": 2
+      },
+      "before": {
+        "S002": {
+          "id": "S002",
+          "food": "蘋果",
+          "food_code": "apple",
+          "form": "fresh_whole",
+          "quantity": 2,
+          "unit": "顆",
+          "storage": "refrigerated",
+          "compartment": "水果層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 26,
+          "shelf_life_days": null,
+          "remaining_days": null,
+          "estimate_type": null,
+          "shelf_rule": null,
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "after": {
+        "S002": {
+          "id": "S002",
+          "food": "蘋果",
+          "food_code": "apple",
+          "form": "fresh_whole",
+          "quantity": 2,
+          "unit": "顆",
+          "storage": "refrigerated",
+          "compartment": "水果層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 26,
+          "shelf_life_days": 28,
+          "remaining_days": 2,
+          "estimate_type": "品質保存估算",
+          "shelf_rule": "R8",
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "source_id": [
+        "4"
+      ],
+      "source_note": "完整蘋果冷藏 4–6 週。",
+      "sources": [
+        {
+          "id": "4",
+          "title": "Nebraska Extension – Home Food Storage",
+          "url": "https://food.unl.edu/free-resource/food-storage/",
+          "locator": "Fruits / Vegetables tables；完整新鮮蔬果；室溫櫥櫃 10–21°C，冷藏 ≤4°C",
+          "supplement_url": "https://food.unl.edu/article/apples/"
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "rule_id": "R8",
+      "category": "保存期限",
+      "target": [
+        "S010"
+      ],
+      "matched_facts": {
+        "S010": [
+          {
+            "field": "food_code",
+            "actual": "apple",
+            "op": "in",
+            "expected": [
+              "apple"
+            ]
+          },
+          {
+            "field": "form",
+            "actual": "fresh_whole",
+            "op": "in",
+            "expected": [
+              "fresh_whole"
+            ]
+          },
+          {
+            "field": "storage",
+            "actual": "refrigerated",
+            "op": "eq",
+            "expected": "refrigerated"
+          },
+          {
+            "field": "proper_storage",
+            "actual": true,
+            "op": "eq",
+            "expected": true
+          },
+          {
+            "field": "temperature_c",
+            "actual": 4,
+            "op": "lte",
+            "expected": 4
+          }
+        ]
+      },
+      "conclusion": {
+        "action": "set_shelf_life",
+        "shelf_life_days": 28,
+        "estimate_type": "品質保存估算",
+        "stored_days": 2,
+        "remaining_days": 26
+      },
+      "before": {
+        "S010": {
+          "id": "S010",
+          "food": "蘋果",
+          "food_code": "apple",
+          "form": "fresh_whole",
+          "quantity": 1,
+          "unit": "顆",
+          "storage": "refrigerated",
+          "compartment": "水果層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 2,
+          "shelf_life_days": null,
+          "remaining_days": null,
+          "estimate_type": null,
+          "shelf_rule": null,
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "after": {
+        "S010": {
+          "id": "S010",
+          "food": "蘋果",
+          "food_code": "apple",
+          "form": "fresh_whole",
+          "quantity": 1,
+          "unit": "顆",
+          "storage": "refrigerated",
+          "compartment": "水果層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 2,
+          "shelf_life_days": 28,
+          "remaining_days": 26,
+          "estimate_type": "品質保存估算",
+          "shelf_rule": "R8",
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "source_id": [
+        "4"
+      ],
+      "source_note": "完整蘋果冷藏 4–6 週。",
+      "sources": [
+        {
+          "id": "4",
+          "title": "Nebraska Extension – Home Food Storage",
+          "url": "https://food.unl.edu/free-resource/food-storage/",
+          "locator": "Fruits / Vegetables tables；完整新鮮蔬果；室溫櫥櫃 10–21°C，冷藏 ≤4°C",
+          "supplement_url": "https://food.unl.edu/article/apples/"
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "rule_id": "R10",
+      "category": "保存期限",
+      "target": [
+        "S007"
+      ],
+      "matched_facts": {
+        "S007": [
+          {
+            "field": "food_code",
+            "actual": "cabbage",
+            "op": "in",
+            "expected": [
+              "cabbage"
+            ]
+          },
+          {
+            "field": "form",
+            "actual": "fresh_whole",
+            "op": "in",
+            "expected": [
+              "fresh_whole"
+            ]
+          },
+          {
+            "field": "storage",
+            "actual": "refrigerated",
+            "op": "eq",
+            "expected": "refrigerated"
+          },
+          {
+            "field": "proper_storage",
+            "actual": true,
+            "op": "eq",
+            "expected": true
+          },
+          {
+            "field": "temperature_c",
+            "actual": 4,
+            "op": "lte",
+            "expected": 4
+          }
+        ]
+      },
+      "conclusion": {
+        "action": "set_shelf_life",
+        "shelf_life_days": 7,
+        "estimate_type": "品質保存估算",
+        "stored_days": 5,
+        "remaining_days": 2
+      },
+      "before": {
+        "S007": {
+          "id": "S007",
+          "food": "高麗菜",
+          "food_code": "cabbage",
+          "form": "fresh_whole",
+          "quantity": 3,
+          "unit": "份",
+          "storage": "refrigerated",
+          "compartment": "蔬菜層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 5,
+          "shelf_life_days": null,
+          "remaining_days": null,
+          "estimate_type": null,
+          "shelf_rule": null,
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "after": {
+        "S007": {
+          "id": "S007",
+          "food": "高麗菜",
+          "food_code": "cabbage",
+          "form": "fresh_whole",
+          "quantity": 3,
+          "unit": "份",
+          "storage": "refrigerated",
+          "compartment": "蔬菜層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 5,
+          "shelf_life_days": 7,
+          "remaining_days": 2,
+          "estimate_type": "品質保存估算",
+          "shelf_rule": "R10",
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "source_id": [
+        "4"
+      ],
+      "source_note": "高麗菜冷藏 1–2 週。",
+      "sources": [
+        {
+          "id": "4",
+          "title": "Nebraska Extension – Home Food Storage",
+          "url": "https://food.unl.edu/free-resource/food-storage/",
+          "locator": "Fruits / Vegetables tables；完整新鮮蔬果；室溫櫥櫃 10–21°C，冷藏 ≤4°C",
+          "supplement_url": "https://food.unl.edu/article/apples/"
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "rule_id": "R11",
+      "category": "保存期限",
+      "target": [
+        "S006"
+      ],
+      "matched_facts": {
+        "S006": [
+          {
+            "field": "food_code",
+            "actual": "carrot",
+            "op": "in",
+            "expected": [
+              "carrot"
+            ]
+          },
+          {
+            "field": "form",
+            "actual": "fresh_whole",
+            "op": "in",
+            "expected": [
+              "fresh_whole"
+            ]
+          },
+          {
+            "field": "storage",
+            "actual": "refrigerated",
+            "op": "eq",
+            "expected": "refrigerated"
+          },
+          {
+            "field": "proper_storage",
+            "actual": true,
+            "op": "eq",
+            "expected": true
+          },
+          {
+            "field": "temperature_c",
+            "actual": 4,
+            "op": "lte",
+            "expected": 4
+          }
+        ]
+      },
+      "conclusion": {
+        "action": "set_shelf_life",
+        "shelf_life_days": 14,
+        "estimate_type": "品質保存估算",
+        "stored_days": 12,
+        "remaining_days": 2
+      },
+      "before": {
+        "S006": {
+          "id": "S006",
+          "food": "紅蘿蔔",
+          "food_code": "carrot",
+          "form": "fresh_whole",
+          "quantity": 3,
+          "unit": "根",
+          "storage": "refrigerated",
+          "compartment": "蔬菜層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 12,
+          "shelf_life_days": null,
+          "remaining_days": null,
+          "estimate_type": null,
+          "shelf_rule": null,
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "after": {
+        "S006": {
+          "id": "S006",
+          "food": "紅蘿蔔",
+          "food_code": "carrot",
+          "form": "fresh_whole",
+          "quantity": 3,
+          "unit": "根",
+          "storage": "refrigerated",
+          "compartment": "蔬菜層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 12,
+          "shelf_life_days": 14,
+          "remaining_days": 2,
+          "estimate_type": "品質保存估算",
+          "shelf_rule": "R11",
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "source_id": [
+        "4"
+      ],
+      "source_note": "紅蘿蔔冷藏 2–3 週。",
+      "sources": [
+        {
+          "id": "4",
+          "title": "Nebraska Extension – Home Food Storage",
+          "url": "https://food.unl.edu/free-resource/food-storage/",
+          "locator": "Fruits / Vegetables tables；完整新鮮蔬果；室溫櫥櫃 10–21°C，冷藏 ≤4°C",
+          "supplement_url": "https://food.unl.edu/article/apples/"
+        }
+      ]
+    },
+    {
+      "step": 10,
+      "rule_id": "R12",
+      "category": "保存期限",
+      "target": [
+        "S008"
+      ],
+      "matched_facts": {
+        "S008": [
+          {
+            "field": "food_code",
+            "actual": "cauliflower",
+            "op": "in",
+            "expected": [
+              "cauliflower"
+            ]
+          },
+          {
+            "field": "form",
+            "actual": "fresh_whole",
+            "op": "in",
+            "expected": [
+              "fresh_whole"
+            ]
+          },
+          {
+            "field": "storage",
+            "actual": "refrigerated",
+            "op": "eq",
+            "expected": "refrigerated"
+          },
+          {
+            "field": "proper_storage",
+            "actual": true,
+            "op": "eq",
+            "expected": true
+          },
+          {
+            "field": "temperature_c",
+            "actual": 4,
+            "op": "lte",
+            "expected": 4
+          }
+        ]
+      },
+      "conclusion": {
+        "action": "set_shelf_life",
+        "shelf_life_days": 3,
+        "estimate_type": "品質保存估算",
+        "stored_days": 2,
+        "remaining_days": 1
+      },
+      "before": {
+        "S008": {
+          "id": "S008",
+          "food": "白花椰菜",
+          "food_code": "cauliflower",
+          "form": "fresh_whole",
+          "quantity": 2,
+          "unit": "份",
+          "storage": "refrigerated",
+          "compartment": "蔬菜層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 2,
+          "shelf_life_days": null,
+          "remaining_days": null,
+          "estimate_type": null,
+          "shelf_rule": null,
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "after": {
+        "S008": {
+          "id": "S008",
+          "food": "白花椰菜",
+          "food_code": "cauliflower",
+          "form": "fresh_whole",
+          "quantity": 2,
+          "unit": "份",
+          "storage": "refrigerated",
+          "compartment": "蔬菜層",
+          "temperature_c": 4,
+          "proper_storage": true,
+          "stored_on": null,
+          "stored_days": 2,
+          "shelf_life_days": 3,
+          "remaining_days": 1,
+          "estimate_type": "品質保存估算",
+          "shelf_rule": "R12",
+          "warnings": [],
+          "compatibility_priority": false
+        }
+      },
+      "source_id": [
+        "4"
+      ],
+      "source_note": "白花椰菜冷藏 3–5 天；不是青花菜。",
+      "sources": [
+        {
+          "id": "4",
+          "title": "Nebraska Extension – Home Food Storage",
+          "url": "https://food.unl.edu/free-resource/food-storage/",
+          "locator": "Fruits / Vegetables tables；完整新鮮蔬果；室溫櫥櫃 10–21°C，冷藏 ≤4°C",
+          "supplement_url": "https://food.unl.edu/article/apples/"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "S001",
+      "food": "菠菜",
+      "food_code": "spinach",
+      "form": "fresh_whole",
+      "quantity": 4,
+      "unit": "份",
+      "storage": "refrigerated",
+      "compartment": "蔬菜層",
+      "temperature_c": 4,
+      "proper_storage": true,
+      "stored_on": null,
+      "stored_days": 2,
+      "shelf_life_days": 3,
+      "remaining_days": 1,
+      "estimate_type": "品質保存估算",
+      "shelf_rule": "R7",
+      "warnings": [],
+      "compatibility_priority": false,
+      "status": "即期規劃提醒",
+      "planning_priority": true
+    },
+    {
+      "id": "S002",
+      "food": "蘋果",
+      "food_code": "apple",
+      "form": "fresh_whole",
+      "quantity": 2,
+      "unit": "顆",
+      "storage": "refrigerated",
+      "compartment": "水果層",
+      "temperature_c": 4,
+      "proper_storage": true,
+      "stored_on": null,
+      "stored_days": 26,
+      "shelf_life_days": 28,
+      "remaining_days": 2,
+      "estimate_type": "品質保存估算",
+      "shelf_rule": "R8",
+      "warnings": [],
+      "compatibility_priority": false,
+      "status": "即期規劃提醒",
+      "planning_priority": true
+    },
+    {
+      "id": "S003",
+      "food": "雞蛋",
+      "food_code": "egg",
+      "form": "raw_shell",
+      "quantity": 4,
+      "unit": "顆",
+      "storage": "refrigerated",
+      "compartment": "冷藏",
+      "temperature_c": 4,
+      "proper_storage": true,
+      "stored_on": null,
+      "stored_days": 19,
+      "shelf_life_days": 21,
+      "remaining_days": 2,
+      "estimate_type": "保存期限估算",
+      "shelf_rule": "R1",
+      "warnings": [],
+      "compatibility_priority": false,
+      "status": "即期規劃提醒",
+      "planning_priority": true
+    },
+    {
+      "id": "S004",
+      "food": "絞肉",
+      "food_code": "ground_meat",
+      "form": "raw_ground",
+      "quantity": 2,
+      "unit": "份",
+      "storage": "refrigerated",
+      "compartment": "冷藏",
+      "temperature_c": 4,
+      "proper_storage": true,
+      "stored_on": null,
+      "stored_days": 0,
+      "shelf_life_days": 1,
+      "remaining_days": 1,
+      "estimate_type": "保存期限估算",
+      "shelf_rule": "R2",
+      "warnings": [],
+      "compatibility_priority": false,
+      "status": "即期規劃提醒",
+      "planning_priority": true
+    },
+    {
+      "id": "S005",
+      "food": "整塊肉",
+      "food_code": "whole_cut_meat",
+      "form": "raw_cut",
+      "quantity": 1,
+      "unit": "份",
+      "storage": "refrigerated",
+      "compartment": "冷藏",
+      "temperature_c": 4,
+      "proper_storage": true,
+      "stored_on": null,
+      "stored_days": 0,
+      "shelf_life_days": 3,
+      "remaining_days": 3,
+      "estimate_type": "保存期限估算",
+      "shelf_rule": "R4",
+      "warnings": [],
+      "compatibility_priority": false,
+      "status": "未達系統即期門檻",
+      "planning_priority": false
+    },
+    {
+      "id": "S006",
+      "food": "紅蘿蔔",
+      "food_code": "carrot",
+      "form": "fresh_whole",
+      "quantity": 3,
+      "unit": "根",
+      "storage": "refrigerated",
+      "compartment": "蔬菜層",
+      "temperature_c": 4,
+      "proper_storage": true,
+      "stored_on": null,
+      "stored_days": 12,
+      "shelf_life_days": 14,
+      "remaining_days": 2,
+      "estimate_type": "品質保存估算",
+      "shelf_rule": "R11",
+      "warnings": [],
+      "compatibility_priority": false,
+      "status": "即期規劃提醒",
+      "planning_priority": true
+    },
+    {
+      "id": "S007",
+      "food": "高麗菜",
+      "food_code": "cabbage",
+      "form": "fresh_whole",
+      "quantity": 3,
+      "unit": "份",
+      "storage": "refrigerated",
+      "compartment": "蔬菜層",
+      "temperature_c": 4,
+      "proper_storage": true,
+      "stored_on": null,
+      "stored_days": 5,
+      "shelf_life_days": 7,
+      "remaining_days": 2,
+      "estimate_type": "品質保存估算",
+      "shelf_rule": "R10",
+      "warnings": [],
+      "compatibility_priority": false,
+      "status": "即期規劃提醒",
+      "planning_priority": true
+    },
+    {
+      "id": "S008",
+      "food": "白花椰菜",
+      "food_code": "cauliflower",
+      "form": "fresh_whole",
+      "quantity": 2,
+      "unit": "份",
+      "storage": "refrigerated",
+      "compartment": "蔬菜層",
+      "temperature_c": 4,
+      "proper_storage": true,
+      "stored_on": null,
+      "stored_days": 2,
+      "shelf_life_days": 3,
+      "remaining_days": 1,
+      "estimate_type": "品質保存估算",
+      "shelf_rule": "R12",
+      "warnings": [],
+      "compatibility_priority": false,
+      "status": "即期規劃提醒",
+      "planning_priority": true
+    },
+    {
+      "id": "S009",
+      "food": "葉萵苣",
+      "food_code": "leaf_lettuce",
+      "form": "fresh_whole",
+      "quantity": 1,
+      "unit": "份",
+      "storage": "refrigerated",
+      "compartment": "蔬菜層",
+      "temperature_c": 4,
+      "proper_storage": true,
+      "stored_on": null,
+      "stored_days": 1,
+      "shelf_life_days": 3,
+      "remaining_days": 2,
+      "estimate_type": "品質保存估算",
+      "shelf_rule": "R7",
+      "warnings": [],
+      "compatibility_priority": false,
+      "status": "即期規劃提醒",
+      "planning_priority": true
+    },
+    {
+      "id": "S010",
+      "food": "蘋果",
+      "food_code": "apple",
+      "form": "fresh_whole",
+      "quantity": 1,
+      "unit": "顆",
+      "storage": "refrigerated",
+      "compartment": "水果層",
+      "temperature_c": 4,
+      "proper_storage": true,
+      "stored_on": null,
+      "stored_days": 2,
+      "shelf_life_days": 28,
+      "remaining_days": 26,
+      "estimate_type": "品質保存估算",
+      "shelf_rule": "R8",
+      "warnings": [],
+      "compatibility_priority": false,
+      "status": "未達系統即期門檻",
+      "planning_priority": false
+    }
+  ],
+  "unresolved_ids": [],
+  "system_parameters": {
+    "near_expiry_days_lt": 3,
+    "urgent_days_lt": 1
+  }
+}

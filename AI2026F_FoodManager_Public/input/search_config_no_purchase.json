@@ -1,0 +1,10 @@
+{
+  "days": 3,
+  "purchase_weight": 1,
+  "waste_weight": 5,
+  "allow_purchase": false,
+  "avoid_allergens": [],
+  "required_tags": [],
+  "excluded_food_codes": [],
+  "description": "不允許補買：使用第一階段只有兩種食材的案例，驗證無可行菜單處理。"
+}
