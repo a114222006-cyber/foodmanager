@@ -29,6 +29,7 @@ WINDOW = 60
 class DemoSessions:
     """Random opaque cookies reference independent temporary JSON stores (not identities)."""
     def __init__(self, temp_root=None, clock=time.monotonic):
+        """建立暫存目錄、工作階段字典及同步鎖，並接受測試時鐘。"""
         self.root = Path(temp_root or tempfile.mkdtemp(prefix="food_demo_"))
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.clock = clock
@@ -37,12 +38,14 @@ class DemoSessions:
 
     def _prune(self, now):
         # Do not delete active sessions while a request is processing.
+        """清除超過閒置時限且沒有正在處理請求的工作階段及資料夾。"""
         for token, entry in list(self.entries.items()):
             if entry["active"] == 0 and now - entry["last"] > TTL:
                 shutil.rmtree(entry["manager"].data, ignore_errors=True)
                 del self.entries[token]
 
     def acquire(self, token=None, create=False):
+        """驗證或建立不具身分意義的匿名工作階段，限制請求及同時人數。"""
         with self.lock:
             now = self.clock()
             self._prune(now)
@@ -68,6 +71,7 @@ class DemoSessions:
             return token,entry["manager"]
 
     def release(self, token):
+        """減少工作階段活躍請求計數並更新最後存取時間。"""
         with self.lock:
             entry = self.entries.get(token)
             if entry is not None:
@@ -76,6 +80,7 @@ class DemoSessions:
 
 
 def make_application(sessions=None, public_origin=None):
+    """根據指定公開網址建構具工作階段隔離、來源驗證及靜態資源限制的 WSGI 應用。"""
     sessions = sessions if sessions is not None else DemoSessions()
     # Render provides the public URL; local verification can specify PUBLIC_ORIGIN.
     origin = (public_origin or os.environ.get("PUBLIC_ORIGIN") or
@@ -86,6 +91,7 @@ def make_application(sessions=None, public_origin=None):
     secure = parsed.scheme == "https"
 
     def response(start_response, status, data, content_type="application/json; charset=utf-8", cookie=None):
+        """序列化 JSON 或位元內容，寫入安全標頭及工作階段 Cookie。"""
         payload=data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False,allow_nan=False).encode()
         headers=[("Content-Type",content_type),("Content-Length",str(len(payload))),
                  ("Cache-Control","no-store"),("X-Content-Type-Options","nosniff"),
@@ -96,9 +102,11 @@ def make_application(sessions=None, public_origin=None):
         return [payload]
 
     def json_error(start_response, status, message):
+        """以共用回應函式回傳指定 HTTP 錯誤及可讀訊息。"""
         return response(start_response,status,{"error":message})
 
     def application(environ,start_response):
+        """接收 WSGI 請求，驗證 Host/Origin、Cookie、大小與 JSON 後委派給 FoodManager。"""
         method=environ.get("REQUEST_METHOD","GET")
         path=environ.get("PATH_INFO","/")
         if path=="/healthz" and method=="GET":

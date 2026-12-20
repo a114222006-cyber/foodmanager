@@ -1,8 +1,8 @@
+"""食材影像前處理及模擬浪費資料建立。數值尺度由各模型在訓練流程內處理。"""
 from pathlib import Path
 import cv2
 import numpy as np
 import pandas as pd
-from sklearn.preprocessing import StandardScaler
 
 # 專題資料夾路徑
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -169,8 +169,7 @@ def process_food_images():
             print(f"Processed: {food}/{file.name}")
 
     if not raw_records:
-        print("Error: No valid food images found.")
-        return
+        raise ValueError("No valid food images found.")
 
     raw_df = pd.DataFrame(raw_records)
     processed_df = pd.DataFrame(processed_records)
@@ -182,19 +181,7 @@ def process_food_images():
         encoding="utf-8-sig"
     )
 
-    # 數值特徵標準化
-    feature_columns = [
-        "hue",
-        "saturation",
-        "value",
-        "area_ratio",
-        "circularity"
-    ]
-
-    processed_df[feature_columns] = StandardScaler().fit_transform(
-        processed_df[feature_columns]
-    )
-
+    # 保留未縮放的特徵，避免先使用全量資料估計標準化參數。
     # 儲存前處理後資料
     processed_df.to_csv(
         INPUT_DIR / "processed_food_features.csv",
@@ -243,58 +230,20 @@ def create_waste_dataset():
         encoding="utf-8-sig"
     )
 
-    # 移除重複資料與缺失值
-    processed_df = raw_df.drop_duplicates().dropna().copy()
-
-    # 計算浪費率與每日消耗速度
-    processed_df["waste_rate"] = (
-        processed_df["wasted_quantity"]
-        / processed_df["purchased_quantity"]
-    )
-
-    processed_df["consumption_speed"] = (
-        processed_df["consumed_quantity"]
-        / processed_df["storage_days"]
-    )
-
-    # 食材類別編碼
-    processed_df = pd.get_dummies(
-        processed_df,
-        columns=["food"],
-        dtype=int
-    )
-
-    # 數值特徵標準化
-    numeric_columns = [
-        "purchased_quantity",
-        "wasted_quantity",
-        "remaining_quantity",
-        "storage_days",
-        "waste_rate"
-    ]
-
-    processed_df[numeric_columns] = StandardScaler().fit_transform(
-        processed_df[numeric_columns]
-    )
-
-    # 儲存前處理後資料
-    processed_df.to_csv(
-        INPUT_DIR / "processed_waste_log.csv",
-        index=False,
-        encoding="utf-8-sig"
-    )
-
+    # 與 K-means、Linear Regression 共用前處理程式，保留原始單位。
+    from waste_data import save_preprocessed
+    save_preprocessed(BASE_DIR)
     print("200 simulated waste records created.")
     print("Waste log CSV files created.")
 
 
-# 主程式
+# 預設只重新處理已取得的真實食材照片；模擬浪費資料保留原本輸入。
 if __name__ == "__main__":
-
-    print("Starting food data preprocessing...")
-
-    process_food_images()
-
-    create_waste_dataset()
-
-    print("All preprocessing completed!")
+    import argparse
+    parser = argparse.ArgumentParser(description="食材前處理")
+    parser.add_argument("--generate-simulated-waste", action="store_true", help="明確要求時才重建模擬浪費紀錄")
+    args = parser.parse_args()
+    if args.generate_simulated_waste:
+        create_waste_dataset()
+    else:
+        process_food_images()

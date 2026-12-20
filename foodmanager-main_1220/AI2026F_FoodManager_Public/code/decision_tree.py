@@ -16,6 +16,7 @@ POS = {"1","喜歡","like","Y"}; NEG = {"0","不喜歡","dislike","N"}
 CUI = {"西餐":"西式","Western":"西式","中餐":"中式","Chinese":"中式"}
 
 def encode(df, cols=None):
+    """將分類特徵 one-hot 編碼，預測時以訓練欄位重新對齊避免欄位不一致。"""
     X = pd.get_dummies(df[NUM+CAT].astype({c:str for c in CAT}), columns=CAT)
     X = X.astype(float)
     return X if cols is None else X.reindex(columns=cols, fill_value=0.0)
@@ -47,6 +48,7 @@ def prep_clean(df, fit, feat):
     return d, fit
 
 def metrics(y, p):
+    """計算測試資料的 Accuracy、Precision、Recall，對無正類預測採 zero_division=0。"""
     return dict(accuracy=accuracy_score(y,p), precision=precision_score(y,p,zero_division=0), recall=recall_score(y,p,zero_division=0))
 
 def load_inputs(base=BASE):
@@ -65,7 +67,7 @@ def evaluate(base=BASE):
     clean, raw, feat = load_inputs(base)
     users = np.array(sorted(clean.respondent_id.unique()))
     gkf = GroupKFold(n_splits=5)
-    res = []; tree_text = None
+    res = []; tree_text = None; oof = []; example = None
     for depth in (3,4,5):
         for fold,(tr,te) in enumerate(gkf.split(users, groups=users)):
             tr_u, te_u = set(users[tr]), set(users[te])
@@ -79,13 +81,18 @@ def evaluate(base=BASE):
             # 前處理後
             d2, fit = prep_clean(raw[raw.respondent_id.isin(tr_u)], None, feat); Xp = encode(d2)
             m2 = DecisionTreeClassifier(max_depth=depth, random_state=0).fit(Xp, d2.y)
-            res.append(dict(depth=depth, fold=fold, data="前處理後", n_train=len(d2), **metrics(ytest, m2.predict(encode(t, Xp.columns)))))
+            prediction = m2.predict(encode(t, Xp.columns))
+            res.append(dict(depth=depth, fold=fold, data="前處理後", n_train=len(d2), **metrics(ytest, prediction)))
+            if depth == 4:
+                for user, recipe, actual, predicted in zip(test.respondent_id, test.recipe_id, ytest, prediction):
+                    oof.append(dict(fold=fold, respondent_id=user, recipe_id=recipe, actual=int(actual), predicted=int(predicted)))
             # 基準：永遠猜訓練集多數類
             maj = int(d2.y.mean() >= .5)
             res.append(dict(depth=depth, fold=fold, data="多數類基準", n_train=len(d2), **metrics(ytest, np.full(len(ytest), maj))))
             if depth == 4 and fold == 0:
                 from sklearn.tree import export_text
                 tree_text = export_text(m2, feature_names=list(Xp.columns))
+                example = (m2, list(Xp.columns))
     R = pd.DataFrame(res)
     summ = R.groupby(["depth","data"])[["accuracy","precision","recall","n_train"]].mean().round(3)
     R.to_csv(OUT/"decision_tree_folds.csv", index=False, encoding="utf-8-sig")
@@ -94,7 +101,51 @@ def evaluate(base=BASE):
     (OUT/"decision_tree_example_tree.txt").write_text(tree_text, encoding="utf-8")
     print("\n原始表列數", len(raw), "→ 原始可用", len(prep_raw(raw)), "→ 前處理後", len(prep_clean(raw,None,feat)[0]))
 
+    # 匯出全量前處理結果供查核，評估依舊使用獨立訓練折的清理參數。
+    prepared, _ = prep_clean(raw, None, feat)
+    prepared.to_csv(Path(base)/"input/taste_preprocessed.csv", index=False, encoding="utf-8-sig")
+    predictions = pd.DataFrame(oof)
+    predictions.to_csv(OUT/"decision_tree_oof_predictions.csv", index=False, encoding="utf-8-sig")
+    plot_evaluation(OUT, summ, predictions, example)
     return summ
+
+
+def plot_evaluation(out, summary, predictions, example):
+    """繪製深度比較、分組交叉驗證混淆矩陣與實際第一折決策樹。"""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from sklearn.metrics import ConfusionMatrixDisplay, confusion_matrix
+    from sklearn.tree import plot_tree
+
+    # 圖表用英文軸名；樹中特徵類別採對應英文代碼避免跨平台中文字型缺失。
+    translations = {"中式":"Chinese", "西式":"Western", "中東":"MiddleEastern", "無":"None",
+                    "蒸":"Steam","煮":"Boil","炒":"StirFry","烤":"Bake","炸":"Fry","生食":"Raw",
+                    "燉":"Stew","涼拌":"ColdDish","煎":"PanFry","拌":"Mix","其他":"Other"}
+    def english_name(value):
+        """轉換已知類別文字；其他非 ASCII 字元改用 Unicode 代碼保留唯一性。"""
+        for cn, en in sorted(translations.items(), key=lambda x: -len(x[0])):
+            value = value.replace(cn, en)
+        return "".join(c if c.isascii() else f"U{ord(c):04X}" for c in value)
+    fig, ax = plt.subplots(figsize=(8, 5))
+    for name, label in (("原始","Raw"), ("前處理後","Preprocessed"), ("多數類基準","Majority baseline")):
+        values = summary.xs(name, level="data")
+        ax.plot(values.index, values.accuracy, marker="o", label=label)
+    ax.set(xticks=[3,4,5], ylim=(0,1), xlabel="Maximum tree depth", ylabel="Mean accuracy",
+           title="Decision tree grouped 5-fold CV (simulated data)")
+    ax.legend(); ax.grid(alpha=.2); fig.tight_layout(); fig.savefig(out/"decision_tree_accuracy.png", dpi=180); plt.close(fig)
+    matrix = confusion_matrix(predictions.actual, predictions.predicted, labels=[0,1])
+    pd.DataFrame(matrix, index=["actual_0","actual_1"], columns=["predicted_0","predicted_1"]).to_csv(out/"decision_tree_confusion_matrix.csv")
+    fig, ax = plt.subplots(figsize=(6,5))
+    ConfusionMatrixDisplay(matrix, display_labels=["Dislike","Like"]).plot(ax=ax, colorbar=False, cmap="Greens")
+    ax.set_title("Depth 4: out-of-fold predictions (400 simulated rows)")
+    fig.tight_layout(); fig.savefig(out/"decision_tree_confusion_matrix.png", dpi=180); plt.close(fig)
+    model, names = example
+    fig, ax = plt.subplots(figsize=(23,10))
+    plot_tree(model, feature_names=[english_name(n) for n in names],
+              class_names=["Dislike","Like"], filled=True, rounded=True, fontsize=8, ax=ax)
+    ax.set_title("Depth 4, first training fold (not the deployed full-data tree)")
+    fig.tight_layout(); fig.savefig(out/"decision_tree.png", dpi=160); plt.close(fig)
 
 
 @lru_cache(maxsize=4)

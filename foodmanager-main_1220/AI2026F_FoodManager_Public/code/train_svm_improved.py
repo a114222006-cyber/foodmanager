@@ -5,6 +5,7 @@ from pathlib import Path
 import json
 import cv2
 import joblib
+import sklearn
 import numpy as np
 import pandas as pd
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
@@ -44,6 +45,7 @@ def hog_features(gray):
 
 
 def extract_image_features(path):
+    """讀取原始圖片並縮至 64×64，計算全圖及四象限 HSV 直方圖與 HOG 特徵。"""
     image = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)
     if image is None:
         raise ValueError(f'Cannot read image: {path}')
@@ -62,6 +64,7 @@ def extract_image_features(path):
 
 
 def main():
+    """重用基準切分，合併基本與 HSV/HOG 特徵，以訓練集五折網格搜尋選參數，再評估測試集並存檔。"""
     project = Path(__file__).resolve().parent.parent
     split = pd.read_csv(project / 'output/svm/svm_split.csv', encoding='utf-8-sig')
     raw = pd.read_csv(project / 'input/raw_food_features.csv', encoding='utf-8-sig')
@@ -114,7 +117,7 @@ def main():
     split.to_csv(out / 'svm_split.csv', index=False, encoding='utf-8-sig')
     pd.DataFrame(search.cv_results_).to_csv(out / 'svm_cv_results.csv', index=False, encoding='utf-8-sig')
     joblib.dump(search.best_estimator_, out / 'svm_model.joblib')
-    (out / 'svm_model_info.json').write_text(json.dumps({'classes': FOODS, 'basic_features': BASIC, 'image_features': 'HSV histograms (global + four quadrants) followed by NumPy HOG (8x8 cells, 9 bins, 2x2 L2-Hys blocks)', 'feature_count': X.shape[1], 'best_params': search.best_params_, 'cv_accuracy': search.best_score_, 'test_accuracy': acc, 'split_source': 'output/svm/svm_split.csv', 'extractor': 'code/train_svm_improved.py', 'random_state': 42}, indent=2), encoding='utf-8')
+    (out / 'svm_model_info.json').write_text(json.dumps({'sklearn_version': sklearn.__version__, 'classes': FOODS, 'basic_features': BASIC, 'image_features': 'HSV histograms (global + four quadrants) followed by NumPy HOG (8x8 cells, 9 bins, 2x2 L2-Hys blocks)', 'feature_count': X.shape[1], 'best_params': search.best_params_, 'cv_accuracy': search.best_score_, 'test_accuracy': acc, 'split_source': 'output/svm/svm_split.csv', 'extractor': 'code/train_svm_improved.py', 'random_state': 42}, indent=2), encoding='utf-8')
     print(result)
     print(f'Finished. Results saved to: {out}')
 

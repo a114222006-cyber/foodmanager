@@ -9,7 +9,7 @@ Interface: python3 code/app.py；瀏覽 http://127.0.0.1:8000
            LAN 模式只監聽指定的私人 IPv4 位址；無登入驗證，僅限可信任 Wi-Fi。
 Strategy: 使用 JSON API 與獨立本機資料檔；重用第一、二階段演算法。
           Flask 可用時採用 Flask；否則以 Python HTTPServer 提供相同介面。
-          決策樹使用獨立食譜及模擬偏好資料；其餘未交付的模型仍標示待整合。
+          決策樹使用獨立食譜；K-means 和 Linear Regression 使用既有模擬浪費資料。
 """
 import argparse
 import base64
@@ -62,6 +62,7 @@ NOTICE = "課堂示範與庫存規劃估算；不是食品安全判定。商品�
 
 
 def read_json(path):
+    """從指定路徑讀取 UTF-8 JSON（接受 BOM），將解析後的資料交給呼叫者。"""
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
 
 
@@ -80,17 +81,20 @@ def write_json(path, obj):
 
 
 def text_field(value, label, max_len=80):
+    """驗證使用者欄位為非空字串且符合長度限制，回傳去除空白的值。"""
     if not isinstance(value, str) or not value.strip() or len(value.strip()) > max_len:
         raise ValueError(f"{label} 必須填寫（最多 {max_len} 字）")
     return value.strip()
 
 
 def has_module(name):
+    """檢查選用的 Python 套件是否可找到；僅用於介面就緒狀態。"""
     return importlib.util.find_spec(name) is not None
 
 
 class FoodManager:
     def __init__(self, root=ROOT, data_dir=None, clock=date.today):
+        """初始化規則庫、食材別名、暫存路徑與鎖；首次執行建立示範庫存及條碼庫。"""
         self.root = Path(root)
         self.data = Path(data_dir) if data_dir else self.root / "data"
         self.clock = clock
@@ -107,12 +111,15 @@ class FoodManager:
             write_json(self.barcode_file, {})
 
     def recipe_data(self):
+        """讀取獨立搜尋食譜庫與單位目錄，不修改來源資料。"""
         return read_json(self.root / "input/recipes.json")
 
     def today(self):
+        """透過可注入的時鐘回傳 ISO 日期，方便固定日期測試。"""
         return self.clock().isoformat()
 
     def demo_items(self):
+        """依原始示範庫存的已存放天數重建今日相對日期與批次資料。"""
         demo = read_json(self.root / "input/search_inventory.json")
         today = self.clock()
         items = []
@@ -127,9 +134,11 @@ class FoodManager:
         return {"items": items}
 
     def state(self):
+        """讀取目前工作階段的庫存檔案。"""
         return read_json(self.state_file)
 
     def run_reasoning(self, state=None):
+        """將現有批次傳給前向推論引擎，並合併前端需要的輸入來源及加工狀態。"""
         state = self.state() if state is None else state
         result = infer({"as_of":self.today(),"items":state["items"]}, self.bank)
         meta = {x["id"]: x for x in state["items"]}
@@ -142,21 +151,25 @@ class FoodManager:
         return result
 
     def saved_reasoning(self, result):
+        """將推論 JSON 與可讀 Fire Log 存至工作階段資料夾。"""
         write_json(self.data / "latest_reasoning.json", result)
         (self.data / "latest_reasoning.txt").write_text(format_report(result), encoding="utf-8")
 
     def normalize_food(self, value):
+        """驗證食材名稱並依知識庫別名轉換為標準代碼及顯示名稱。"""
         name = text_field(value,"食材名稱")
         code = self.aliases.get(name.casefold(),name.casefold())
         return code, self.names.get(code,name)
 
     @staticmethod
     def normalize_barcode(value):
+        """驗證條碼字元與長度，只接受限定的英數及符號。"""
         if not isinstance(value,str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,80}",value.strip()):
             raise ValueError("請輸入有效條碼文字")
         return value.strip()
 
     def validate_item(self, raw, item_id, source="manual"):
+        """檢查加工細項、保存位置、數量、食譜單位、日期、溫度及保存確認資訊，建立標準批次。"""
         code,name = self.normalize_food(raw.get("food",""))
         form = raw.get("form","unknown")
         if form not in FORMS:
@@ -198,6 +211,7 @@ class FoodManager:
         return row
 
     def update_item(self, raw, item_id=None):
+        """新增或編輯指定批次；先完整驗證並推論再原子寫入庫存及 Fire Log。"""
         state = self.state()
         items = state["items"]
         if item_id is None:
@@ -217,6 +231,7 @@ class FoodManager:
         return result
 
     def remove_item(self, item_id):
+        """將單一批次 ID 委派給批次刪除方法。"""
         return self.remove_items([item_id])
 
     def remove_items(self, item_ids):
@@ -237,6 +252,7 @@ class FoodManager:
         return result
 
     def reset(self, mode):
+        """依使用者選擇重新建立示範或空庫存，重新推論並儲存結果。"""
         if mode not in ("demo","empty"):
             raise ValueError("不支援的初始化方式")
         state = self.demo_items() if mode=="demo" else {"items":[]}
@@ -246,11 +262,13 @@ class FoodManager:
         return result
 
     def barcode_lookup(self, code):
+        """查詢工作階段的條碼商品對應，未命中時明確回報。"""
         code = self.normalize_barcode(code)
         record = read_json(self.barcode_file).get(code)
         return {"code":code,"found":record is not None,"record":record}
 
     def barcode_save(self, data):
+        """驗證條碼與食材名稱後更新工作階段對應庫，回傳新紀錄。"""
         code = self.normalize_barcode(data.get("barcode"))
         food_code,food = self.normalize_food(data.get("food",""))
         catalog = read_json(self.barcode_file)
@@ -259,6 +277,7 @@ class FoodManager:
         return self.barcode_lookup(code)
 
     def scan_image(self, data):
+        """驗證 Base64、格式、大小、解析度後呼叫 SVM 或 ZBar；僅回傳辨識結果，不修改庫存。"""
         mode = data.get("mode")
         if mode not in ("food","barcode"):
             raise ValueError("辨識模式無效")
@@ -273,6 +292,19 @@ class FoodManager:
                 (raw.startswith(b"RIFF") and raw[8:12]==b"WEBP")):
             raise ValueError("請上傳 JPG、PNG 或 WebP 照片")
         suffix = ".jpg" if raw.startswith(b"\xff\xd8\xff") else (".png" if raw.startswith(b"\x89PNG") else ".webp")
+        # 本機與公開入口共用尺寸、影像完整性檢查，避免超大圖片進入 OpenCV。
+        try:
+            from PIL import Image
+        except ImportError as exc:
+            raise ValueError("缺少 Pillow，請安裝影像套件") from exc
+        from io import BytesIO
+        try:
+            with Image.open(BytesIO(raw)) as check:
+                if check.width * check.height > 16_000_000:
+                    raise ValueError("圖片尺寸太大")
+                check.verify()
+        except (ImportError, OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
+            raise ValueError("照片內容無效或尺寸過大，請確認 Pillow 與影像格式") from exc
         if mode=="food":
             try:
                 # 延遲匯入：未安裝 OpenCV 時，其他功能仍可運作。
@@ -299,6 +331,7 @@ class FoodManager:
             raise ValueError(f"條碼辨識暫不可用：{exc}。可手動輸入條碼。") from exc
 
     def decision_tree_ready(self):
+        """檢查決策樹輸入資料和必要套件是否存在。"""
         files = ("taste_raw.csv", "taste_clean_truth.csv", "recipe_features.csv",
                  "recipes_decision_tree.json")
         return all((self.root / "input" / f).is_file() for f in files) and all(
@@ -314,7 +347,27 @@ class FoodManager:
         except ImportError as exc:
             raise ValueError("決策樹套件無法載入，請確認依賴版本") from exc
 
+    def waste_models_ready(self):
+        """確認浪費資料與必要 ML 套件是否存在；不將套件存在誤當作已完成實測。"""
+        return (self.root / "input/raw_waste_log.csv").is_file() and all(
+            has_module(name) for name in ("numpy", "pandas", "sklearn", "threadpoolctl"))
+
+    def get_waste_clusters(self):
+        """以既有模擬資料執行 K-means，回傳群組特徵及 k 比較，保持庫存不變。"""
+        if not self.waste_models_ready():
+            raise ValueError("缺少模型套件或模擬浪費資料")
+        from kmeans_waste import get_clustering
+        return get_clustering(self.root)
+
+    def estimate_consumption(self, scenario):
+        """接收採買情境、執行 Linear Regression，回傳預測及獨立測試指標。"""
+        if not self.waste_models_ready():
+            raise ValueError("缺少模型套件或模擬浪費資料")
+        from linear_regression import predict_consumption
+        return predict_consumption(scenario, self.root)
+
     def meta(self):
+        """提供前端食材目錄、加工分類、規則與食譜數目、模型就緒狀態。"""
         recipes = self.recipe_data()
         catalog = recipes["unit_catalog"]
         foods = [{"code":k,"name":v,"unit":catalog.get(k,{}).get("unit","份")} for k,v in self.names.items()]
@@ -329,6 +382,7 @@ class FoodManager:
                 "svm_model_present":(self.root/"output/svm_improved/svm_model.joblib").is_file(),
                 "barcode_dependencies":has_module("pyzbar") and has_module("PIL"),
                 "decision_tree_ready":self.decision_tree_ready(),
+                "waste_models_ready":self.waste_models_ready(),
                 "notice":NOTICE}
 
     def analytics(self):
@@ -356,9 +410,10 @@ class FoodManager:
         for t in groups.values():
             t["rate"]=round(100*t["wasted"]/t["purchased"],1) if t["purchased"] else None
         return {"source_counts":source_counts,"groups":list(groups.values()),
-                "notice":"原始紀錄的描述性統計（非 K-means 或 Linear Regression）。各食材分開計算，不合併不同單位。"}
+                "notice":"此區為原始模擬紀錄的描述性統計；下方分開顯示 K-means 與 Linear Regression。各食材分開計算，不合併不同單位。"}
 
     def search(self, config):
+        """使用最新推論、食譜和使用者設定建立搜尋問題，執行比較並輸出報告。"""
         result = self.run_reasoning()
         cfg = read_json(self.root/"input/search_config.json")
         cfg.update({k:config[k] for k in ("days","allow_purchase","avoid_allergens","required_tags","excluded_food_codes") if k in config})
@@ -371,6 +426,7 @@ class FoodManager:
         return report
 
     def dispatch(self, method, path, body=None):
+        """在工作階段鎖內按 HTTP 方法和路徑分派庫存、推論、搜尋、影像及模型操作。"""
         body = body or {}
         with self.lock:
             if method=="GET":
@@ -379,6 +435,7 @@ class FoodManager:
                 if path=="/api/rules":
                     return {"rules":self.bank["rules"],"sources":self.bank["sources"]}
                 if path=="/api/analytics":return self.analytics()
+                if path=="/api/kmeans":return self.get_waste_clusters()
                 if path=="/api/recipes":
                     return self.recipe_data()
             if method=="POST":
@@ -387,6 +444,7 @@ class FoodManager:
                 if path=="/api/reset":return self.reset(body.get("mode"))
                 if path=="/api/search":return self.search(body)
                 if path=="/api/decision-tree":return self.predict_preferences(body)
+                if path=="/api/regression":return self.estimate_consumption(body)
                 if path=="/api/scan":return self.scan_image(body)
                 if path=="/api/barcode/lookup":return self.barcode_lookup(body.get("barcode"))
                 if path=="/api/barcode/save":return self.barcode_save(body)
@@ -400,6 +458,7 @@ class FoodManager:
 
 
 def handle(manager, method, path, body):
+    """呼叫 API 分派方法並將驗證、路由與未預期錯誤轉為 HTTP 狀態及 JSON。"""
     try:
         return 200,manager.dispatch(method,path,body)
     except (ValueError, KeyError, TypeError, OSError) as exc:
@@ -418,6 +477,7 @@ LAN_NETWORKS = tuple(ipaddress.IPv4Network(net) for net in
 
 
 def private_lan_ip(value):
+    """驗證指定的 IPv4 位址是否在允許的私人區域網路網段內。"""
     try:
         addr = ipaddress.IPv4Address(value)
     except (ValueError, TypeError):
@@ -452,8 +512,10 @@ def allowed_request(host, remote_ip, origin=None, bind_ip="127.0.0.1", port=8000
 
 
 def serve_stdlib(manager, port, bind_ip="127.0.0.1"):
+    """以 Python 標準函式庫 HTTPServer 提供本機靜態網頁及 JSON API。"""
     class Handler(BaseHTTPRequestHandler):
         def send_payload(self,status,payload,mime):
+            """將文字、JSON 或位元資料轉成 HTTP 回應並設定內容標頭。"""
             self.send_response(status)
             self.send_header("Content-Type",mime)
             self.send_header("Content-Length",str(len(payload)))
@@ -461,6 +523,7 @@ def serve_stdlib(manager, port, bind_ip="127.0.0.1"):
             self.send_header("X-Content-Type-Options","nosniff")
             self.end_headers();self.wfile.write(payload)
         def respond(self):
+            """解析本機 HTTP 請求、限制來源與資料大小後回傳靜態內容或 API 結果。"""
             path=urlsplit(self.path).path
             if not allowed_request(self.headers.get("Host"), self.client_address[0],
                                    self.headers.get("Origin"), bind_ip, port):
@@ -495,20 +558,25 @@ def create_flask_app(manager, bind_ip="127.0.0.1", port=8000):
     app.config["MAX_CONTENT_LENGTH"]=MAX_BODY
     @app.before_request
     def check_host():
+        """在 Flask 處理請求前驗證 Host、來源及綁定位址限制。"""
         if not allowed_request(request.host, request.remote_addr,
                                request.headers.get("Origin"), bind_ip, port):
             return jsonify(error="此連線不符合本機／區域網路限制"),403
     @app.get("/")
     def index():
+        """回傳本機網站 HTML 入口。"""
         return send_from_directory(WEB,"index.html")
     @app.get("/style.css")
     def css():
+        """回傳固定 CSS 樣式資源。"""
         return send_from_directory(WEB,"style.css")
     @app.get("/app.js")
     def js():
+        """回傳固定 JavaScript 互動資源。"""
         return send_from_directory(WEB,"app.js")
     @app.route("/api/<path:name>",methods=["GET","POST","PUT","DELETE"])
     def api_route(name):
+        """解析 Flask JSON 請求、呼叫共同 API 邏輯並回傳狀態。"""
         if request.method in ("POST","PUT") and not request.is_json:
             return jsonify(error="請使用 JSON"),400
         data=request.get_json(silent=True) if request.is_json else {}
@@ -519,6 +587,7 @@ def create_flask_app(manager, bind_ip="127.0.0.1", port=8000):
 
 
 def main():
+    """解析連接埠、資料夾與 LAN 選項，建立管理器並啟動可用的本機服務。"""
     parser=argparse.ArgumentParser(description="食在不浪費本機網頁（可選手機區域網路模式）")
     parser.add_argument("--port",type=int,default=8000)
     parser.add_argument("--data-dir",type=Path,default=ROOT/"data")

@@ -23,7 +23,7 @@
       <button class="nav" data-target="analytics"><span>▥</span>浪費分析</button>
     </nav>
     <div class="sidebar-bottom">
-      <div class="side-status"><span class="dot"></span> 本機系統 · 階段 04</div>
+      <div class="side-status"><span class="dot"></span> 完整課堂展示</div>
       <small>Rule Base · Reasoning · Searching · ML</small>
       <button id="load-demo" class="button light small">載入示範庫存</button>
       <button id="clear-demo" class="button ghost small">清空庫存</button>
@@ -37,6 +37,7 @@
     <div id="fatal" class="notice error" hidden></div>
     <div class="notice">公開課堂展示版｜每個瀏覽器的庫存獨立、暫時保存。請勿上傳含有私人資訊的照片；重啟或逾時後可能重設。</div>
 
+    <!-- 系統概況、即期批次及模組就緒狀態 -->
     <section id="dashboard" class="page active">
       <div class="hero">
         <div class="hero-copy"><div class="eyebrow">LET'S WASTE LESS</div><h1>好好使用每一份食材。</h1><p>從冰箱庫存、保存估算，到三天料理規劃，讓珍貴的食材不被遺忘。</p><button class="button hero-button" data-go="menu">開始料理規劃 <span>→</span></button></div>
@@ -50,6 +51,7 @@
       <article class="panel integration"><div class="panel-head"><div><span class="eyebrow">SYSTEM</span><h2>AI 功能整合</h2></div><span class="pill green">非深度學習</span></div><div id="module-summary" class="module-grid"></div></article>
     </section>
 
+    <!-- 獨立批次清單、篩選及勾選刪除 -->
     <section id="inventory" class="page">
       <div class="page-heading"><div><span class="eyebrow">MY INVENTORY</span><h1>食材庫存</h1><p>以獨立批次保存數量與日期，避免把不同效期的食材混為一筆。</p></div><button class="button primary" data-go="add">＋ 新增批次</button></div>
       <div class="panel">
@@ -60,6 +62,7 @@
       </div>
     </section>
 
+    <!-- 照片/條碼協助登入與人工確認食材資料 -->
     <section id="add" class="page">
       <div class="page-heading"><div><span class="eyebrow">ADD FOOD</span><h1 id="add-title">新增食材</h1><p>先確認名稱，再填寫真實的保存狀態及數量。</p></div><button class="button light" data-go="inventory">返回庫存</button></div>
       <div class="split add-split">
@@ -92,6 +95,7 @@
       </div>
     </section>
 
+    <!-- 前向推論 Fire Log 與獨立知識庫 -->
     <section id="rules" class="page">
       <div class="page-heading"><div><span class="eyebrow">RULE BASE / LOGIC REASONING</span><h1>動態效期推論</h1><p>讀取獨立 Knowledge Bank；Match → Fire → 更新事實 → 重新 Match。</p></div><button id="rerun" class="button primary">↻ 重新推論</button></div>
       <div id="reason-metrics" class="metrics three"></div>
@@ -99,6 +103,7 @@
       <article class="panel"><div class="panel-head"><div><h2>Knowledge Bank</h2><p class="muted">獨立規則庫及參考來源。資料不足不自行補答案。</p></div><button id="toggle-bank" class="button light small">展開規則庫</button></div><div id="bank-detail" hidden></div></article>
     </section>
 
+    <!-- 料理搜尋條件、比較與食譜明細 -->
     <section id="menu" class="page">
       <div class="page-heading"><div><span class="eyebrow">SEARCHING / HEURISTICS</span><h1>即期優先料理規劃</h1><p>以庫存推論結果和食譜資料，計算未來三天的低浪費菜單。</p></div></div>
       <article class="panel"><form id="search-form"><div class="form-grid search-form">
@@ -113,6 +118,7 @@
       <article class="panel"><div class="panel-head"><div><h2>食譜知識資料</h2><p class="muted" id="recipe-count"></p></div><button id="toggle-recipes" class="button light small">檢視食譜</button></div><div id="recipe-detail" hidden></div></article>
     </section>
 
+    <!-- 決策樹口味分類表單及評估 -->
     <section id="preferences" class="page">
       <div class="page-heading"><div><span class="eyebrow">MACHINE LEARNING / DECISION TREE</span><h1>決策樹口味推薦</h1><p>選擇自己的飲食偏好，預測可能喜歡的料理。</p></div></div>
       <article class="panel">
@@ -132,9 +138,16 @@
       <div id="taste-results" aria-live="polite"><article class="panel empty"><h2>尚未進行口味分類</h2><p>設定上方四項偏好後，即可查看決策樹的分類結果及模型評估。</p></article></div>
     </section>
 
+    <!-- 描述統計、K-means 分群與線性迴歸 -->
     <section id="analytics" class="page">
-      <div class="page-heading"><div><span class="eyebrow">MACHINE LEARNING</span><h1>浪費分析與採買</h1><p>以現有資料展示浪費統計與各機器學習模組的整合狀態。</p></div></div>
+      <div class="page-heading"><div><span class="eyebrow">MACHINE LEARNING</span><h1>浪費分析與採買</h1><p>查看模擬浪費統計、K-means 分群及 Linear Regression 採買情境估算。</p></div></div>
       <article class="panel"><div class="panel-head"><h2>浪費紀錄概況</h2><span class="pill warm">描述性統計</span></div><div id="analytics-summary"></div><div id="analytics-chart"></div><p class="hint" id="analytics-notice"></p></article>
+      <article class="panel"><div class="panel-head"><div><h2>K-means 浪費模式分群</h2><p class="muted">用消耗率、浪費率與保存天數探索模擬批次；以輪廓係數選 k。</p></div><button type="button" id="run-clusters" class="button light small">執行分群</button></div><div id="cluster-result" aria-live="polite">尚未執行。</div></article>
+      <article class="panel"><div class="panel-head"><div><h2>Linear Regression 消耗量估算</h2><p class="muted">輸入模擬採買情境；模型不會自動購買、扣除庫存或判定食材安全。</p></div></div>
+        <form id="regression-form"><div class="form-grid"><label class="field">食材<select id="regression-food"><option value="apple">蘋果</option><option value="egg">雞蛋</option><option value="lemon">檸檬</option><option value="onion">洋蔥</option><option value="tomato">番茄</option></select></label><label class="field">購買量（同一食材單位）<input type="number" id="regression-qty" min="2" max="20" value="10" required></label><label class="field">假定保存天數<input type="number" id="regression-days" min="1" max="14" value="7" required></label></div>
+        <button class="button primary" type="submit" id="run-regression">執行迴歸預測</button></form>
+        <div class="notice warn">訓練資料為 200 筆模擬紀錄。天數是情境輸入，非建議效期；預測量不是實際需求。</div><div id="regression-result" aria-live="polite">尚未執行。</div>
+      </article>
       <article class="panel"><h2>Machine Learning 整合狀態</h2><div class="module-grid" id="analytics-modules"></div></article>
     </section>
     <footer>AI2026F · 食在不浪費　｜　課堂規劃估算，食品標示與實際保存條件優先。公開課堂展示版：每個瀏覽器有獨立的暫存庫存；重新啟動或逾時可能清除。請勿輸入私人資料。</footer>

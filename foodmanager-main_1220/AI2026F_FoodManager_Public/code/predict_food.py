@@ -39,6 +39,7 @@ def predict_food(image_path):
 
 
 def main():
+    """解析使用者指定的照片路徑、執行單張辨識並輸出食材代碼及人工確認提醒。"""
     parser = argparse.ArgumentParser(description='Predict one food image (five supported classes).')
     parser.add_argument('image', help='Path to a food image')
     args = parser.parse_args()

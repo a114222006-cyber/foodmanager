@@ -1,3 +1,5 @@
+// FoodManager 前端：導覽、庫存、推論、搜尋與非深度學習 JSON API 互動。
+// 動態輸入皆先逸出，網址只接受 HTTP(S)；不將模型結果當食品安全判定。
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -12,7 +14,9 @@ const label=item=>item.compatibility_priority&&status(item)==="normal"?["相容�
 const icon=item=>icons[item.food_code]||"●";
 const dayText=item=>item.remaining_days===null?"未知":item.remaining_days<0?"超過 "+Math.abs(item.remaining_days)+" 天":item.remaining_days+" 天";
 const pill=(text,kind="gray")=>'<span class="pill '+kind+'">'+esc(text)+'</span>';
+// 顯示短暫成功或錯誤提示。
 function notify(text,error=false){const el=$("toast");el.textContent=text;el.className="toast"+(error?" error":"");el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,4400);}
+// 送出同來源 JSON HTTP 請求，將錯誤回應轉為例外。
 async function api(path,body,method){
   const opts={method:method||(body===undefined?"GET":"POST")};
   if(body!==undefined){opts.headers={"Content-Type":"application/json"};opts.body=JSON.stringify(body);}
@@ -21,7 +25,9 @@ async function api(path,body,method){
   if(!res.ok)throw Error(payload.error||"請求失敗");
   return payload;
 }
+// 執行請求期間鎖定按鈕，避免重複送出；完成後恢復。
 async function busy(button,fn){const prior=button.textContent;button.disabled=true;button.textContent="處理中…";try{await fn();}catch(error){notify(error.message,true);}finally{button.disabled=false;button.textContent=prior;}}
+// 切換功能頁面與導覽狀態，選到浪費分析時更新統計。
 function go(page){
   if(!(page in navNames))return;
   if(page==="add"&&!$("edit-id").value)clearForm();
@@ -31,23 +37,26 @@ function go(page){
   if(page==="analytics")refreshAnalytics();
   window.scrollTo(0,0);
 }
+// 建立總覽指標卡，對所有內容進行 HTML 逸出。
 function metric(title,n,sub,symbol){return '<div class="metric"><div class="metric-label"><span>'+esc(title)+'</span><span class="metric-icon">'+esc(symbol)+'</span></div><strong>'+esc(n)+'</strong><small>'+esc(sub)+'</small></div>';}
+// 建立 AI 模組功能及狀態卡。
 function module(name,desc,state,kind){return '<div class="module"><strong>'+esc(name)+'</strong>'+pill(state,kind)+'<p>'+esc(desc)+'</p></div>';}
+// 依後端就緒資訊更新各 AI 功能狀態。
 function renderModules(){
-  const svm=meta.svm_model_present?(meta.svm_dependencies?["已接入・待實測","green"]:["模型存在・缺套件","warm"]):["缺模型檔","warm"];
+  const svm=meta.svm_model_present?(meta.svm_dependencies?["已串接","green"]:["模型存在・缺套件","warm"]):["缺模型檔","warm"];
   const m=[
     ["Rule Base",meta.rule_count+" 條專家知識規則","已串接","green"],
     ["Logic Reasoning","依序輸出 Match / Fire Log","已串接","green"],
     ["Searching","A* / Greedy / BFS / UCS","已串接","green"],
     ["SVM","照片分類、人工確認後登入",...svm],
-    ["KNN","食譜近鄰推薦","待組員模型","gray"],
     ["Decision Tree","模擬口味偏好分類",...(meta.decision_tree_ready?["已串接","green"]:["缺套件或資料","warm"])],
-    ["K-means","浪費模式分群","待組員模型","gray"],
-    ["Linear Regression","消耗速度與採買建議","待組員模型","gray"]
+    ["K-means","模擬浪費模式分群",...(meta.waste_models_ready?["已串接","green"]:["缺套件或資料","warm"])],
+    ["Linear Regression","模擬消耗量估算",...(meta.waste_models_ready?["已串接","green"]:["缺套件或資料","warm"])]
   ];
-  $("module-summary").innerHTML=[...m.slice(0,4),m[5]].map(x=>module(...x)).join("");
+  $("module-summary").innerHTML=m.map(x=>module(...x)).join("");
   $("analytics-modules").innerHTML=m.slice(3).map(x=>module(...x)).join("");
 }
+// 更新前端的推論結果並使過時的菜單規劃失效。
 function applyReasoning(r,changed=true){
   current=r;
   $("today").textContent="推論日期："+r.as_of;
@@ -57,6 +66,7 @@ function applyReasoning(r,changed=true){
   renderDashboard();renderInventory();renderReasoning();
   if(changed&&report){report=null;$("search-results").innerHTML='<article class="panel empty"><h2>庫存已更新</h2><p>請重新執行搜尋，以最新庫存規劃。</p></article>';}
 }
+// 依最新庫存計算各批次狀態及優先處理列表。
 function renderDashboard(){
   const items=current.items, near=items.filter(x=>status(x)==="near"), expired=items.filter(x=>status(x)==="expired"),unknown=items.filter(x=>status(x)==="unknown");
   $("metrics").innerHTML=metric("庫存批次",items.length,"依實際批次計算","▤")+metric("即期提醒",near.length,"估算剩餘 1–2 天","◷")+metric("期限待確認",unknown.length,"資料不足／規則未涵蓋","?")+metric("已達估算期限",expired.length,"需依真實食品安全確認","!");
@@ -64,6 +74,7 @@ function renderDashboard(){
   $("priority-list").innerHTML=prioritised.length?prioritised.slice(0,6).map(x=>{const [name,kind]=label(x);return '<div class="priority-row"><span class="food-icon">'+icon(x)+'</span><div><strong>'+esc(x.food)+'</strong><small>'+esc(x.compartment)+' · '+esc(x.quantity+x.unit)+(x.compatibility_priority?" · 分格提醒":"")+'</small></div>'+pill(x.remaining_days===null?"待確認":dayText(x),kind)+'</div>';}).join(""):'<div class="compact-empty">目前沒有優先處理提醒。</div>';
   $("storage-summary").innerHTML=meta.compartments.map(c=>{const count=items.filter(x=>x.compartment===c).length;return '<div class="storage-row"><div class="label"><span>'+esc(c)+'</span><span>'+count+' 批次</span></div><div class="track"><div class="fill" style="width:'+Math.round(100*count/(items.length||1))+'%"></div></div></div>';}).join("");
 }
+// 依分區、食材搜尋和狀態篩選更新庫存表格。
 function renderInventory(){
   if(!current)return;
   const q=$("inventory-search").value.trim().toLowerCase(),s=$("inventory-filter").value,c=$("compartment-filter").value;
@@ -76,6 +87,7 @@ function renderInventory(){
   $("inventory-body").innerHTML=items.map(x=>{const [name,kind]=label(x);return '<tr><td><input type="checkbox" data-select-item="'+esc(x.id)+'" aria-label="勾選 '+esc(x.food)+' '+esc(x.id)+'"'+(selectedItems.has(x.id)?' checked':'')+(bulkDeleting?' disabled':'')+'></td><td><div class="table-food"><span class="food-icon">'+icon(x)+'</span><div><strong>'+esc(x.food)+'</strong><small class="batch">'+esc(x.id)+(x.source==="demo"?" · 示範":"")+'</small><small class="batch">'+esc(meta?.processing_categories?.[x.processing_state]||"加工狀態未確認")+'</small></div></div></td><td>'+esc(x.quantity+x.unit)+'</td><td>'+esc(x.compartment)+'</td><td>'+esc(x.stored_on||"未知")+'</td><td><b>'+esc(dayText(x))+'</b></td><td>'+pill(name,kind)+(x.warnings.length?'<small class="muted" style="display:block">分格提醒 '+x.warnings.length+' 條</small>':'')+'</td><td><div class="table-buttons"><button class="button ghost small" data-edit="'+esc(x.id)+'">編輯</button><button class="button danger small" data-delete="'+esc(x.id)+'">刪除</button></div></td></tr>';}).join("")||'<tr><td colspan="8" class="compact-empty">沒有符合條件的食材，請新增食材或調整篩選。</td></tr>';
   syncSelection();
 }
+// 同步可見批次的勾選狀態與批次刪除按鈕。
 function syncSelection(){
   $("selection-count").textContent="已勾選 "+selectedItems.size+" 筆";
   const all=$("select-all-items");
@@ -84,6 +96,7 @@ function syncSelection(){
   all.disabled=bulkDeleting||visibleItemIds.length===0;
   $("bulk-delete").disabled=bulkDeleting||selectedItems.size===0;
 }
+// 渲染規則觸發順序、前後事實及停機原因。
 function renderReasoning(){
   $("reason-metrics").innerHTML=metric("Knowledge Bank",current.rules_in_bank,"獨立專家規則","◇")+metric("Match 回合",current.match_rounds,"每次 Fire 後重新比對","↻")+metric("Fire 次數",current.fire_count,"實際規則觸發","⚡");
   const goal=current.stop_reason==="goal_reached";
@@ -95,6 +108,7 @@ function renderReasoning(){
   }).join("")||'<div class="compact-empty">沒有規則被觸發。請新增或確認食材資料。</div>';
   if(current.unresolved_ids.length)$("fire-log").insertAdjacentHTML("beforeend",'<p class="notice warn">資料不足／無法推論：'+esc(current.unresolved_ids.join("、"))+'。不自行補答案。</p>');
 }
+// 依加工分類重建可選細項，保留有效指定值。
 function updateFormDetail(preferred="unknown"){
   const category=$("processing-state").value;
   const forms=meta?.category_forms?.[category]||[];
@@ -102,39 +116,51 @@ function updateFormDetail(preferred="unknown"){
   $("form-state").value=forms.includes(preferred)?preferred:"unknown";
   $("form-detail-field").hidden=forms.length===0;
 }
+// 將食材表單恢復新增狀態。
 function clearForm(){
   $("item-form").reset();$("edit-id").value="";$("add-title").textContent="新增食材";$("save-item").textContent="儲存並推論";$("stored-on").value=meta?.date||"";$("unit").value="份";$("quantity").value="1";$("processing-state").value="";updateFormDetail();$("proper").value="unknown";$("temperature").value="";
   $("scan-result").hidden=true;$("barcode-result").textContent="";$("barcode-query").value="";$("photo").value="";$("photo-preview").hidden=true;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
 }
+// 將已確認的食材名稱填入輸入欄位並同步單位。
 function fillFood(food){
   $("food").value=food;
   updateUnit();
   $("processing-state").value="";updateFormDetail();
 }
+// 依食譜單位目錄填入對應的食材單位。
 function updateUnit(){
   const q=$("food").value.trim().toLowerCase();
   const x=meta?.foods.find(f=>f.code.toLowerCase()===q||f.name.toLowerCase()===q);
   if(x)$("unit").value=x.unit;
 }
+// 從指定庫存批次填入完整編輯表單。
 function editItem(id){
   const x=current.items.find(i=>i.id===id);if(!x)return;
   clearForm();$("edit-id").value=x.id;$("add-title").textContent="編輯食材";$("save-item").textContent="儲存修改並推論";
   $("food").value=x.food;$("quantity").value=x.quantity;$("unit").value=x.unit;$("processing-state").value=meta.processing_categories[x.processing_state]?x.processing_state:"";updateFormDetail(x.form);$("compartment").value=x.compartment;$("stored-on").value=x.stored_on||meta.date;$("temperature").value=x.temperature_c??"";$("proper").value=x.proper_storage===true?"yes":x.proper_storage===false?"no":"unknown";$("item-barcode").value=x.barcode||"";go("add");
 }
+// 獲使用者確認後重設工作階段庫存。
 async function reset(mode,button){
   if(!window.confirm(mode==="demo"?"會取代現有本機庫存，載入 10 筆示範食材。確定？":"會清空本機庫存。確定？"))return;
   await busy(button,async()=>{const r=await api("/api/reset",{mode});selectedItems.clear();applyReasoning(r);clearForm();go("dashboard");notify(mode==="demo"?"已載入示範庫存":"已清空本機庫存");});
 }
 const quantities=(rows)=>rows.length?rows.map(x=>esc((x.food||meta.foods.find(f=>f.code===x.food_code)?.name||x.food_code)+" "+x.quantity+x.unit)).join("、"):"無";
+// 呈現 A* 菜單、比較結果、啟發值、成本及無解狀態。
 function renderSearch(r){
   report=r;
   const best=r.results.find(x=>x.algorithm==="A*");
   const h=r.initial_heuristics;
+  const comparisonState={
+    optimal_agreement:["最佳成本基準一致","green"],
+    no_solution:["所有演算法皆無解","warm"],
+    inconsistent:["基準不一致","red"]
+  }[r.comparison_status]||["需重新驗證","warm"];
   const filtered=r.excluded_inventory.map(x=>esc(x.food)+": "+esc(x.reason)).join("；");
   const resultCards=best.status==="ok"?
-  '<article class="panel"><div class="panel-head"><div><span class="eyebrow">A* RECOMMENDATION</span><h2>搜尋結果 · 最低模擬成本</h2></div>'+pill("總成本 "+best.total_cost,"green")+'</div><div class="menu-grid">'+best.menu.map(d=>'<div class="menu-card"><span class="eyebrow">DAY 0'+d.day+'</span><h3>'+esc(d.name)+'</h3><p><b>使用庫存</b><br>'+quantities(d.used)+'</p><p><b>補買</b><br>'+quantities(d.purchased)+'（'+d.purchase_cost+'）</p><p><b>到期浪費估算</b><br>'+quantities(d.wasted)+'（'+d.waste_cost+'）</p></div>').join("")+'</div><p class="hint">仍未達估算期限的剩餘庫存：'+quantities(best.remaining_inventory)+'</p></article>':'<article class="panel empty"><h2>無可行菜單</h2><p>請調整食譜數量、補買設定，或確認期限與庫存。</p></article>';
-  $("search-results").innerHTML=resultCards+'<article class="panel"><div class="panel-head"><div><h2>搜尋演算法比較</h2><p class="muted">模擬權重：補買 '+r.config.purchase_weight+' / 浪費 '+r.config.waste_weight+'；非實際金額。</p></div>'+pill(r.optimal_baseline_agreement?"最佳成本基準一致":"基準不一致",r.optimal_baseline_agreement?"green":"red")+'</div><div class="table-scroll"><table><thead><tr><th>演算法</th><th>總成本</th><th>補買</th><th>浪費</th><th>展開</th><th>目標</th><th>時間 ms</th></tr></thead><tbody>'+r.results.map(x=>'<tr><td><b>'+esc(x.algorithm)+'</b></td><td>'+esc(x.total_cost??"無解")+'</td><td>'+esc(x.purchase_cost??"—")+'</td><td>'+esc(x.waste_cost??"—")+'</td><td>'+x.expanded_nodes+'</td><td>'+x.goal_nodes+'</td><td>'+x.elapsed_ms+'</td></tr>').join("")+'</tbody></table></div><p class="hint">初始 H1（不可挽救浪費）='+h.H1+' · H2（急迫度）='+h.H2+' · H3（最低補買）='+h.H3+'。A* 不使用 H2；BFS 完整列舉，Greedy 不保證最佳。</p>'+(filtered?'<div class="notice warn">排除庫存：'+filtered+'</div>':'')+'<div class="hint">符合食譜數：'+r.eligible_recipe_count+'｜有效庫存批次：'+r.eligible_batch_count+'｜排除食譜數：'+r.excluded_recipes.length+'</div></article>';
+  '<article class="panel"><div class="panel-head"><div><span class="eyebrow">A* RECOMMENDATION</span><h2>搜尋結果 · A* 方案</h2></div>'+pill("總成本 "+best.total_cost,"green")+'</div><div class="menu-grid">'+best.menu.map(d=>'<div class="menu-card"><span class="eyebrow">DAY 0'+d.day+'</span><h3>'+esc(d.name)+'</h3><p><b>使用庫存</b><br>'+quantities(d.used)+'</p><p><b>補買</b><br>'+quantities(d.purchased)+'（'+d.purchase_cost+'）</p><p><b>到期浪費估算</b><br>'+quantities(d.wasted)+'（'+d.waste_cost+'）</p></div>').join("")+'</div><p class="hint">仍未達估算期限的剩餘庫存：'+quantities(best.remaining_inventory)+'</p></article>':'<article class="panel empty"><h2>無可行菜單</h2><p>請調整食譜數量、補買設定，或確認期限與庫存。</p></article>';
+  $("search-results").innerHTML=resultCards+'<article class="panel"><div class="panel-head"><div><h2>搜尋演算法比較</h2><p class="muted">模擬權重：補買 '+r.config.purchase_weight+' / 浪費 '+r.config.waste_weight+'；非實際金額。</p></div>'+pill(...comparisonState)+'</div><div class="table-scroll"><table><thead><tr><th>演算法</th><th>總成本</th><th>補買</th><th>浪費</th><th>展開</th><th>目標</th><th>時間 ms</th></tr></thead><tbody>'+r.results.map(x=>'<tr><td><b>'+esc(x.algorithm)+'</b></td><td>'+esc(x.total_cost??"無解")+'</td><td>'+esc(x.purchase_cost??"—")+'</td><td>'+esc(x.waste_cost??"—")+'</td><td>'+x.expanded_nodes+'</td><td>'+x.goal_nodes+'</td><td>'+x.elapsed_ms+'</td></tr>').join("")+'</tbody></table></div><p class="hint">初始 H1（不可挽救浪費）='+h.H1+' · H2（急迫度）='+h.H2+' · H3（最低補買）='+h.H3+'。A* 不使用 H2；BFS 完整列舉，Greedy 不保證最佳。</p>'+(filtered?'<div class="notice warn">排除庫存：'+filtered+'</div>':'')+'<div class="hint">符合食譜數：'+r.eligible_recipe_count+'｜有效庫存批次：'+r.eligible_batch_count+'｜排除食譜數：'+r.excluded_recipes.length+'</div></article>';
 }
+// 取得既有模擬浪費描述統計，依食材渲染比率。
 async function refreshAnalytics(){
   try{const a=await api("/api/analytics");
     $("analytics-summary").innerHTML=Object.entries(a.source_counts).map(([s,n])=>pill((s==="simulated"?"模擬資料":s)+" · "+n+" 筆","warm")).join(" ");
@@ -142,13 +168,16 @@ async function refreshAnalytics(){
     $("analytics-notice").textContent=a.notice+"。圖中比率為各食材紀錄的浪費量 / 購買量。";
   }catch(e){notify(e.message,true);}
 }
+// 將逗號及空白分隔的條件文字拆成非空字串。
 function splitList(s){return s.split(/[,，、\s]+/).map(x=>x.trim()).filter(Boolean);}
+// 查詢本機商品對應；若已知則帶入食材名稱。
 async function barcodeLookup(code){
   const b=await api("/api/barcode/lookup",{barcode:code});
   $("item-barcode").value=b.code;$("barcode-query").value=b.code;
   if(b.found){fillFood(b.record.food);$("barcode-result").textContent="本機對應："+b.record.food+"；請確認食材資料。";}
   else $("barcode-result").textContent="本機尚無此商品。可手動填名稱，並儲存條碼對應。";
 }
+// 將所選圖片以 Base64 上傳至後端，顯示辨識結果供人工確認。
 async function scan(mode,button){
   await busy(button,async()=>{
     const file=$("photo").files[0];if(!file)throw Error("先選擇照片");
@@ -178,6 +207,7 @@ $("inventory-filter").addEventListener("change",renderInventory);
 $("compartment-filter").addEventListener("change",renderInventory);
 $("food").addEventListener("change",()=>{updateUnit();updateFormDetail();});
 $("processing-state").addEventListener("change",()=>updateFormDetail());
+// 勾選與批次刪除：只修改已選 ID。
 $("inventory-body").addEventListener("change",e=>{
   const box=e.target;
   if(!box.matches("input[data-select-item]")||bulkDeleting)return;
@@ -205,12 +235,14 @@ $("bulk-delete").addEventListener("click",async()=>{
 $("cancel-edit").addEventListener("click",clearForm);
 $("load-demo").addEventListener("click",e=>reset("demo",e.currentTarget));
 $("clear-demo").addEventListener("click",e=>reset("empty",e.currentTarget));
+// 庫存新增或編輯：送出完整表單並以推論結果更新頁面。
 $("item-form").addEventListener("submit",async e=>{
   e.preventDefault();
   const raw={food:$("food").value,quantity:Number($("quantity").value),unit:$("unit").value,form:$("form-state").value,processing_state:$("processing-state").value,compartment:$("compartment").value,stored_on:$("stored-on").value,temperature_c:$("temperature").value===""?null:Number($("temperature").value),proper_storage:$("proper").value==="unknown"?null:$("proper").value==="yes",barcode:$("item-barcode").value.trim()};
   const id=$("edit-id").value;
   await busy($("save-item"),async()=>{applyReasoning(await api(id?"/api/items/"+encodeURIComponent(id):"/api/items",raw,id?"PUT":"POST"));clearForm();go("inventory");notify("食材已儲存，效期推論已更新");});
 });
+// 照片預覽、辨識與條碼資料庫操作。
 $("photo").addEventListener("change",()=>{
   if(previewUrl)URL.revokeObjectURL(previewUrl);
   const f=$("photo").files[0];
@@ -232,6 +264,7 @@ $("toggle-bank").addEventListener("click",async e=>{const button=e.currentTarget
   const panel=$("bank-detail");if(!panel.hidden){panel.hidden=true;return;}
   const b=await api("/api/rules");panel.innerHTML=b.rules.map(r=>'<details class="rule-row"><summary>'+esc(r.rule_id)+' · '+esc(r.category)+' · '+esc(r.source_note)+'</summary><pre>'+esc(JSON.stringify({IF:r.conditions,THEN:r.conclusion},null,2))+'</pre>'+r.source_id.map(id=>'<a class="source-link" href="'+safeUrl(b.sources[id]?.url)+'" target="_blank" rel="noopener noreferrer">['+esc(id)+'] '+esc(b.sources[id]?.title)+' ↗</a>').join("")+'</details>').join("");panel.hidden=false;
 });button.textContent=$("bank-detail").hidden?"展開規則庫":"收合規則庫";button.setAttribute("aria-expanded",String(!$("bank-detail").hidden));});
+// 搜尋：將表單條件與最新庫存交由後端比較演算法。
 $("search-form").addEventListener("submit",async e=>{
   e.preventDefault();await busy($("run-search"),async()=>{
     const diet=$("diet").value;
@@ -244,6 +277,7 @@ $("toggle-recipes").addEventListener("click",async e=>{const button=e.currentTar
   recipeData=await api("/api/recipes");
   panel.innerHTML=recipeData.recipes.map(r=>'<div class="recipe-card"><strong>'+esc(r.recipe_id)+" · "+esc(r.name)+'</strong><span>'+r.ingredients.map(i=>esc((recipeData.unit_catalog[i.food_code]?.name||i.food_code)+" "+i.quantity+i.unit)).join("、")+'</span><span>標籤：'+esc(r.tags.join("、")||"無")+'｜過敏原：'+esc(r.allergens.join("、")||"資料標籤未列")+'</span></div>').join("");panel.hidden=false;
 });button.textContent=$("recipe-detail").hidden?"檢視食譜":"收合食譜";button.setAttribute("aria-expanded",String(!$("recipe-detail").hidden));});
+// 呈現各食譜決策樹分類、分數及分組交叉驗證比較。
 function renderTaste(r){
   const liked=r.results.filter(x=>x.predicted_liked).length;
   const metrics='<div class="metrics three">'+metric("可評估食譜",r.results.length,"共 "+r.total_recipes+" 道","☰")+metric("預測可能喜歡",liked,"模型分類為 1","♥")+metric("訓練資料",r.training_rows,r.simulated_users+" 位模擬使用者","▤")+'</div>';
@@ -251,6 +285,7 @@ function renderTaste(r){
   const evaluation=r.evaluation.length?'<article class="panel"><h2>決策樹模型評估</h2><p class="muted">依模擬使用者分組的 5 折交叉驗證（max_depth='+r.max_depth+'）；各折測試資料相同。以下為平均值，不是個人口味預測的準確率。</p><div class="table-scroll"><table><thead><tr><th>資料</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>平均訓練筆數</th></tr></thead><tbody>'+r.evaluation.map(x=>'<tr><td>'+esc(x.data)+'</td><td>'+esc(x.accuracy.toFixed(3))+'</td><td>'+esc(x.precision.toFixed(3))+'</td><td>'+esc(x.recall.toFixed(3))+'</td><td>'+esc(x.n_train)+'</td></tr>').join("")+'</tbody></table></div><p class="hint">原始資料刻意加入缺值、別名與不同標籤，前處理效果主要用來展示流程。</p></article>':'';
   $("taste-results").innerHTML=metrics+'<article class="panel"><div class="panel-head"><div><h2>口味分類結果</h2><p class="muted">依模型喜歡分數排序</p></div>'+pill("深度 "+r.max_depth,"green")+'</div><div class="table-scroll"><table><thead><tr><th>食譜</th><th>料理類型 / 方式</th><th>辣度</th><th>預測類別</th><th>喜歡分數</th><th>來源</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="hint">'+esc(r.notice)+'</p></article>'+evaluation;
 }
+// 決策樹：傳送四項偏好選項；不修改庫存。
 $("taste-form").addEventListener("submit",async e=>{
   e.preventDefault();
   $("taste-results").innerHTML='<article class="panel empty"><p>正在進行決策樹分類…</p></article>';
@@ -269,6 +304,26 @@ $("taste-form").addEventListener("submit",async e=>{
     }
   });
 });
+// 直接顯示後端 K-means 真實分群結果；不將群編號解讀成真實人群。
+// 以群組資料及輪廓係數顯示真實分群結果。
+function renderClusters(data){
+  const rows=data.profiles.map(p=>'<tr><td>群組 '+esc(p.cluster)+'</td><td>'+esc(p.records)+'</td><td>'+esc((100*p.mean_consumed_rate).toFixed(1))+'%</td><td>'+esc((100*p.mean_wasted_rate).toFixed(1))+'%</td><td>'+esc(p.mean_storage_days.toFixed(1))+'</td></tr>').join("");
+  const scores=data.candidates.map(p=>'<li>k = '+esc(p.k)+'：'+esc(p.silhouette.toFixed(3))+(p.k===data.selected_k?'（選定）':'')+'</li>').join("");
+  $("cluster-result").innerHTML='<p>共 '+esc(data.samples)+' 筆，選擇 k = '+esc(data.selected_k)+'</p><div class="table-scroll"><table><thead><tr><th>群組（浪費率排序）</th><th>筆數</th><th>平均消耗率</th><th>平均浪費率</th><th>平均保存天數</th></tr></thead><tbody>'+rows+'</tbody></table></div><h3>輪廓係數比較</h3><ul>'+scores+'</ul><p class="hint">'+esc(data.notice)+'</p>';
+}
+$("run-clusters").addEventListener("click",async()=>{await busy($("run-clusters"),async()=>{renderClusters(await api("/api/kmeans"));notify("K-means 分群完成");});});
+// 真實執行訓練集擬合模型；呈現原始預測及有界情境數量，不隱藏基準模型。
+// 顯示原始預測、有界估算、未消耗量及三種誤差基準。
+function renderRegression(data){
+  const e=data.evaluation;
+  const rows=[["Linear Regression",e.metrics],["訓練平均基準",e.mean_baseline],["購買量一半基準",e.half_purchase_baseline]].map(([name,m])=>'<tr><td>'+esc(name)+'</td><td>'+esc(m.mae.toFixed(3))+'</td><td>'+esc(m.rmse.toFixed(3))+'</td><td>'+esc(m.r2.toFixed(3))+'</td></tr>').join("");
+  $("regression-result").innerHTML='<div class="metrics three">'+metric("原始消耗量預測",data.raw_prediction,"線性迴歸原始值","▥")+metric("情境估計消耗量",data.bounded_consumption,"限制於 0～購買量","◎")+metric("情境估計未消耗量",data.unconsumed_estimate,"未消耗不等於浪費","◇")+'</div><h3>留出測試評估</h3><p class="muted">訓練 '+esc(e.train_rows)+' 筆、測試 '+esc(e.test_rows)+' 筆，誤差依原數量單位計算。</p><div class="table-scroll"><table><thead><tr><th>模型</th><th>MAE</th><th>RMSE</th><th>R²</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="hint">'+esc(e.notice)+' '+esc(data.notice)+'</p>';
+}
+$("regression-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  await busy($("run-regression"),async()=>{const response=await api("/api/regression",{food:$("regression-food").value,purchased_quantity:Number($("regression-qty").value),storage_days:Number($("regression-days").value)});renderRegression(response);notify("Linear Regression 預測完成");});
+});
+// 載入模型功能、食材目錄、規則狀態及初始庫存。
 async function init(){
   try{
     meta=await api("/api/meta");
@@ -279,10 +334,12 @@ async function init(){
     $("compartment-filter").insertAdjacentHTML("beforeend",meta.compartments.map(x=>'<option>'+esc(x)+'</option>').join(""));
     $("recipe-note").textContent=meta.recipe_note;
     $("recipe-count").textContent=meta.recipe_count+" 道食譜，資料來源依 JSON 標示。";
-    $("scan-status").textContent=(meta.svm_dependencies&&meta.svm_model_present?"SVM 套件與模型檔存在；仍需確認版本相容。":"SVM 模型或依賴尚未就緒；仍可使用手動登入。")+(meta.barcode_dependencies?" 條碼套件存在，仍需 ZBar。":" 條碼影像辨識需要 pyzbar、Pillow 與 ZBar。");
+    $("scan-status").textContent=(meta.svm_dependencies&&meta.svm_model_present?"SVM 套件與模型檔存在；請上傳照片實際辨識並確認結果。":"SVM 模型或依賴尚未就緒；仍可使用手動登入。")+(meta.barcode_dependencies?" 條碼套件存在，仍需 ZBar。":" 條碼影像辨識需要 pyzbar、Pillow 與 ZBar。");
     $("tree-status").textContent=meta.decision_tree_ready?"模型資料已備妥":"缺少套件或資料";
     $("tree-status").className="pill "+(meta.decision_tree_ready?"green":"warm");
     $("run-tree").disabled=!meta.decision_tree_ready;
+    $("run-clusters").disabled=!meta.waste_models_ready;
+    $("run-regression").disabled=!meta.waste_models_ready;
     clearForm();renderModules();applyReasoning(await api("/api/inventory"),false);
   }catch(e){$("fatal").hidden=false;$("fatal").textContent="無法連線本機 API："+e.message+"。請確認終端機仍在執行 app.py。";}
 }

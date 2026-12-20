@@ -29,23 +29,27 @@ NOTICE = ("課堂模擬：成本為單位權重而非金額。第一階段的保
 
 
 def load_json(path):
+    """讀取 JSON 示範庫存、推論結果或搜尋設定。"""
     with Path(path).open(encoding="utf-8-sig") as f:
         return json.load(f)
 
 
 def positive_integer(value, name):
+    """驗證數值為正整數，拒絕布林值與不合規輸入。"""
     if type(value) is not int or value <= 0:
         raise ValueError(f"{name} 必須為正整數")
     return value
 
 
 def nonnegative_integer(value, name):
+    """驗證成本權重等欄位為非負整數。"""
     if type(value) is not int or value < 0:
         raise ValueError(f"{name} 必須為非負整數")
     return value
 
 
 def string_set(values, name):
+    """將字串清單轉為不可變集合，驗證其型態以供標籤比對。"""
     if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
         raise ValueError(f"{name} 必須為非空白字串清單")
     return frozenset(x.strip().casefold() for x in values)
@@ -59,6 +63,7 @@ class Ingredient:
 
     @property
     def key(self):
+        """回傳食材代碼與單位的組合鍵，用於匹配庫存及食譜需求。"""
         return (self.food_code, self.unit)
 
 
@@ -82,6 +87,7 @@ class Batch:
 
     @property
     def key(self):
+        """回傳食材代碼與單位的組合鍵，用於匹配庫存及食譜需求。"""
         return (self.food_code, self.unit)
 
 
@@ -143,10 +149,12 @@ class Problem:
     data_note: str
 
     def initial_state(self):
+        """建立第 0 天狀態，保留所有可用批次的初始數量及空食譜集合。"""
         return State(0, tuple(b.quantity for b in self.batches), frozenset())
 
 
 def load_config(raw):
+    """驗證規劃天數、成本權重、補買開關以及食材/標籤限制。"""
     days = positive_integer(raw.get("days", 3), "days")
     if days > 3:
         raise ValueError("本階段驗證 1–3 天，避免 BFS 空間超出本課題範圍")
@@ -226,6 +234,7 @@ def build_problem(reasoning, recipe_data, config_raw):
 
 
 def available_recipes(problem,state):
+    """列出尚未被選入目前計畫的可用食譜。"""
     return [r for r in problem.recipes if r.recipe_id not in state.chosen]
 
 
@@ -330,11 +339,13 @@ def h3_min_next_purchase(problem,state):
 
 
 def heuristic_parts(problem,state):
+    """計算 H1 浪費下界、H2 急迫度及 H3 最低補買成本。"""
     return (h1_unavoidable_waste(problem,state),h2_urgency(problem,state),
             h3_min_next_purchase(problem,state))
 
 
 def priority(problem,node,algorithm):
+    """依 UCS、A* 或 Greedy 的定義回傳開放集合排序值。"""
     if algorithm in ("UCS","A* (h=0)"):
         return node.g
     if algorithm == "A*":
@@ -345,6 +356,7 @@ def priority(problem,node,algorithm):
 
 
 def expand(problem,node):
+    """遍歷可用食譜並套用狀態轉移，產生合法後繼及累積成本。"""
     for recipe in available_recipes(problem,node.state):
         next_state = transition(problem,node.state,recipe)
         if next_state is None:
@@ -399,6 +411,7 @@ def search(problem,algorithm):
 
 
 def result_dict(problem,result):
+    """將搜尋節點、菜單、庫存、各項成本及演算法統計轉換成 JSON 資料。"""
     out = {"algorithm":result.algorithm,"status":"ok" if result.node else "no_solution",
            "expanded_nodes":result.expanded,"generated_nodes":result.generated,
            "goal_nodes":result.goals,"elapsed_ms":round(result.time_ms,3)}
@@ -421,11 +434,15 @@ def result_dict(problem,result):
 
 
 def compare(problem):
+    """以同一問題比較五個設定，區分找到最佳基準解、無解及結果不一致。"""
     names = ["A*","Greedy Best-First","BFS","UCS","A* (h=0)"]
     results = [result_dict(problem,search(problem,name)) for name in names]
     costs = {r["algorithm"]:r["total_cost"] for r in results}
-    # 如果全部無解，等價檢查同樣成立；不是找到最佳解。
-    optimal_agreement = costs["A*"] == costs["UCS"] == costs["BFS"] == costs["A* (h=0)"]
+    # 比較基準結論；若皆無解，不應宣稱已找到最佳成本。
+    optimal_agreement = costs["A*"] is not None and costs["A*"] == costs["UCS"] == costs["BFS"] == costs["A* (h=0)"]
+    no_solution = all(r["status"] == "no_solution" for r in results)
+    comparison_status = "no_solution" if no_solution else (
+        "optimal_agreement" if optimal_agreement and costs["A*"] is not None else "inconsistent")
     initial = problem.initial_state()
     h1,h2,h3 = heuristic_parts(problem,initial)
     return {"as_of":problem.as_of,"notice":NOTICE,"data_note":problem.data_note,
@@ -438,10 +455,12 @@ def compare(problem):
             "initial_heuristics":{"H1":h1,"H2":h2,"H3":h3},
             "excluded_inventory":list(problem.excluded_inventory),
             "excluded_recipes":list(problem.excluded_recipes),
-            "results":results,"optimal_baseline_agreement":optimal_agreement}
+            "results":results,"optimal_baseline_agreement":optimal_agreement,
+            "comparison_status": comparison_status}
 
 
 def food_qty(rows):
+    """格式化批次食材及數量為報告文字。"""
     if not rows:
         return "無"
     return "、".join(f'{x.get("food",x["food_code"])} {x["quantity"]}{x["unit"]}'
@@ -449,6 +468,7 @@ def food_qty(rows):
 
 
 def format_report(report):
+    """輸出啟發值、演算法比較、各天菜單、使用與補買及浪費明細。"""
     c = report["config"]
     lines = ["========== 食在不浪費：Searching 菜單規劃 ==========",
              f'推論日期：{report["as_of"]}｜規劃 {c["days"]} 天，每天一道、不重複',
@@ -470,8 +490,8 @@ def format_report(report):
         numbers = ["無解" if r[k] is None else str(r[k]) for k in ("total_cost","purchase_cost","waste_cost")]
         lines.append(f'{r["algorithm"]:<22}{numbers[0]:>6}{numbers[1]:>7}{numbers[2]:>7}'
                      f'{r["expanded_nodes"]:>7}{r["generated_nodes"]:>7}{r["goal_nodes"]:>7}{r["elapsed_ms"]:>10.3f}')
-    lines.append("A* / UCS / BFS / A* h=0 的成本（或皆無解）一致：" +
-                 ("PASS" if report["optimal_baseline_agreement"] else "FAIL"))
+    status_label = {"optimal_agreement":"PASS：最佳成本基準一致", "no_solution":"無解：所有演算法皆無可行菜單", "inconsistent":"FAIL：基準不一致"}
+    lines.append(status_label[report["comparison_status"]])
     lines += ["展開 = 產生後繼的非目標節點；產生 = 合法後繼（含之後被去重者）；目標 = 已檢查的目標節點。",
               "BFS 完整枚舉所有可行三天菜單再取最低成本；Greedy 不保證最小成本。",
               "", "========== 各演算法菜單與成本明細 =========="]
@@ -492,6 +512,7 @@ def format_report(report):
 
 
 def main():
+    """讀取命令列路徑、建立搜尋問題並輸出比較 JSON 和文字報告。"""
     p=argparse.ArgumentParser(description="食在不浪費：A*、Greedy Best-First、BFS、UCS")
     p.add_argument("--reasoning",type=Path,default=ROOT/"output/search_demo_reasoning/reasoning_result.json",
                    help="第一階段推論 JSON（預設使用 10 批次示範輸出）")
@@ -508,7 +529,7 @@ def main():
         (args.output_dir/"search_comparison.json").write_text(
             json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         print(text,end="")
-        if not report["optimal_baseline_agreement"]:
+        if report["comparison_status"] == "inconsistent":
             p.exit(2,"驗證失敗：A* 與基準成本不一致，請檢查演算法。\n")
     except (OSError,ValueError,TypeError,KeyError) as exc:
         p.exit(1,f"資料或設定錯誤：{exc}\n")

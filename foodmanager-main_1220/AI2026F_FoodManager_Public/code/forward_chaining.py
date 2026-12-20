@@ -39,6 +39,7 @@ NOTICE = ("課堂規劃估算，不是食品安全或可食性判定。來源建
 
 
 def load_json(path):
+    """讀取外部規則庫或庫存 JSON，保留 UTF-8 中文內容。"""
     with Path(path).open(encoding="utf-8-sig") as f:
         return json.load(f)
 
@@ -190,6 +191,7 @@ def build_conflict_set(rules, memory, fired):
 def resolve_conflict(conflict):
     """先期限規則，後相容性規則；同類依規則數字及批次 id 排序。"""
     def rule_order(candidate):
+        """依規則優先序、編號及批次決定確定性的衝突解決排序。"""
         rid = candidate[0]["rule_id"]
         return (candidate[0]["priority"], int(rid[1:]), candidate[1])
     return min(conflict, key=rule_order)
@@ -286,6 +288,7 @@ def infer(inventory, bank):
 def brief_state(snapshot):
     """文字報表顯示重點；JSON 另保留每個批次完整的前後狀態。"""
     def value(v):
+        """格式化推論前後的欄位值；未知時使用明確標示。"""
         return "未知" if v is None else str(v)
     return "；".join(
         f'{item["food"]}（{key}）：期限={value(item["shelf_life_days"])}，'
@@ -295,6 +298,7 @@ def brief_state(snapshot):
 
 
 def brief_evidence(step):
+    """將匹配事實整理成可閱讀的規則觸發依據。"""
     field_names = {"food_code": "食材分類", "form": "加工狀態", "storage": "儲存位置",
                    "proper_storage": "保存條件確認", "temperature_c": "溫度°C"}
     parts = []
@@ -356,6 +360,7 @@ def format_report(result):
 
 
 def main():
+    """讀取命令列的知識庫及庫存，執行推論並輸出 JSON 和 Fire Log。"""
     parser = argparse.ArgumentParser(description="食在不浪費：Production System 前向推理")
     parser.add_argument("--rules", type=Path, default=ROOT / "input/rules.json")
     parser.add_argument("--inventory", type=Path, default=ROOT / "input/inventory.json")

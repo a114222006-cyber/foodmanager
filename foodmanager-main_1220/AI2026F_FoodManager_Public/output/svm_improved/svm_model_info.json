@@ -23,5 +23,6 @@
   "test_accuracy": 0.68,
   "split_source": "output/svm/svm_split.csv",
   "extractor": "code/train_svm_improved.py",
-  "random_state": 42
+  "random_state": 42,
+  "sklearn_version": "1.9.1"
 }
