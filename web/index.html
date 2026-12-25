@@ -67,10 +67,10 @@
       <div class="page-heading"><div><span class="eyebrow">ADD FOOD</span><h1 id="add-title">新增食材</h1><p>先確認名稱，再填寫真實的保存狀態及數量。</p></div><button class="button light" data-go="inventory">返回庫存</button></div>
       <div class="split add-split">
         <article class="panel"><h2>影像與條碼輸入</h2><p class="muted">辨識結果僅協助填入名稱，需使用者確認後才會更新庫存。</p>
-          <div class="upload-box"><span class="upload-icon">▧</span><strong>選擇或拍攝食材／條碼照片</strong><span class="muted">JPG、PNG、WebP，7 MB 以內</span><input id="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><img id="photo-preview" alt="上傳照片預覽" hidden></div>
+          <div class="upload-box"><span class="upload-icon">▧</span><strong>選擇或拍攝食材／條碼照片</strong><span class="muted">JPG、PNG、WebP；過大的照片將嘗試自動縮小</span><input id="photo" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" capture="environment"><img id="photo-preview" alt="上傳照片預覽" hidden><p id="photo-status" class="hint photo-status" role="status" hidden></p></div>
           <div class="two-buttons"><button id="scan-food" class="button primary">SVM 食材辨識</button><button id="scan-barcode" class="button light">掃描條碼</button></div>
           <p id="scan-status" class="hint">目前辨識範圍：蘋果、番茄、雞蛋、洋蔥、檸檬。</p>
-          <div id="scan-result" class="notice" hidden></div>
+          <div id="scan-result" class="notice" role="status" hidden></div>
           <div class="line"></div><h3>條碼資料庫</h3><div class="inline-field"><input id="barcode-query" placeholder="手動輸入商品條碼" aria-label="查詢商品條碼"><button id="lookup-barcode" class="button light">查詢</button></div><p class="hint">填入食材名稱及條碼後，按右側「儲存並推論」即會自動建立對應。也可單獨儲存條碼對應（限目前工作階段）。</p><button id="save-barcode" class="button ghost small">儲存條碼對應</button><p id="barcode-result" class="hint" role="status"></p>
         </article>
         <article class="panel"><h2>食材資料</h2>
@@ -80,13 +80,15 @@
               <label class="field full">食材名稱 <span>*</span><input id="food" list="food-options" required maxlength="80" placeholder="例如：蘋果"><datalist id="food-options"></datalist></label>
               <label class="field">數量 <span>*</span><input id="quantity" type="number" min="1" max="10000" value="1" required></label>
               <label class="field">單位 <span>*</span><input id="unit" required maxlength="10" placeholder="顆、份、根"></label>
-              <label class="field">加工／處理狀態 <span>*</span><select id="processing-state" required></select></label>
-              <label class="field" id="form-detail-field" hidden>效期推論細項<select id="form-state"></select></label>
+              <fieldset class="state-field full" id="food-state-field">
+                <legend>食材目前狀態 <span class="required-mark">*</span></legend>
+                <div id="food-state-options" class="state-options" aria-live="polite"></div>
+              </fieldset>
               <label class="field">存放格<select id="compartment"></select></label>
               <label class="field"><span id="stored-on-label">放入日期</span> <span>*</span><input id="stored-on" type="date" required></label>
               <label class="field">實際儲存溫度（°C）<input id="temperature" type="number" min="-60" max="80" step="0.1" placeholder="未知可留空"></label>
               <p id="processing-hint" class="hint full" aria-live="polite"></p>
-              <label class="field full">是否確認整段保存期間符合上述適用條件？<select id="proper"><option value="unknown">不確定（不自行推論）</option><option value="yes">已確認符合</option><option value="no">不符合</option></select></label>
+              <label class="field full">是否確認保存條件符合上方說明？<select id="proper"><option value="unknown">不確定（不自行推論）</option><option value="yes">已確認符合</option><option value="no">不符合</option></select></label>
               <label class="field full">商品條碼（選填）<input id="item-barcode" maxlength="80" placeholder="可手動輸入，或由查詢／掃描帶入"></label>
             </div>
             <div class="notice">影像分類不能判斷生蛋或水煮蛋、是否變質、真實效期與適用保存狀態，請手動確認。</div>

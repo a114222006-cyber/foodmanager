@@ -160,4 +160,23 @@ class TestPublicDemo(unittest.TestCase):
         self.assertEqual(self.send("/api/barcode/lookup","POST",query,a,ORIGIN)["body"]["record"]["food"],proposed["food"])
 
 
+    def test_13_public_photo_errors_and_unified_state(self):
+        """公開入口保留實際照片錯誤原因，單一狀態 API 與別名皆可正常運作。"""
+        import base64
+        cookie=self.send()["cookie"]
+        payload={"mode":"barcode","image":base64.b64encode(b"\x00\x00\x00\x18ftypheic").decode()}
+        bad=self.send("/api/scan","POST",payload,cookie,ORIGIN)
+        self.assertEqual(bad["status"],400,bad["body"])
+        self.assertEqual(bad["body"]["error_code"],"unsupported_image")
+        self.assertIn("HEIC",bad["body"]["error"])
+        meta=self.send("/api/meta",cookie=cookie)["body"]
+        self.assertIn("food_state_options",meta)
+        body={"food":"西紅柿","food_state":"ripe_tomato_whole","quantity":1,"unit":"顆",
+              "compartment":"冷藏","stored_on":meta["date"],"temperature_c":4,"proper_storage":True}
+        r=self.send("/api/items","POST",body,cookie,ORIGIN)
+        self.assertEqual(r["status"],200,r["body"])
+        self.assertEqual(r["body"]["items"][-1]["shelf_rule"],"R19")
+        self.assertEqual(r["body"]["items"][-1]["processing_state"],"raw")
+
+
 if __name__=="__main__":unittest.main(verbosity=2)

@@ -8,3 +8,20 @@
 
 /* 起算日期名稱非必填星號，沿用欄位文字色。 */
 #stored-on-label { color: inherit; }
+
+
+/* 食材狀態採單一選項群組。整列可點擊，窄螢幕自動換行。 */
+.state-field{margin:0;padding:0;border:0;min-width:0}
+.state-field legend{padding:0;font-size:12px;font-weight:700;color:#41584a;margin-bottom:8px}
+.required-mark{color:#ac643d}
+.state-options{display:grid;gap:7px;min-width:0}
+.state-options .muted{margin:0}
+.state-option{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#f9fbf7;cursor:pointer;font-size:13px;line-height:1.4}
+.state-option:has(input:checked){border-color:#76996c;background:#edf4e7}
+.state-option input{flex:none;width:18px;height:18px;margin:0;accent-color:#315c40;cursor:pointer}
+.state-option span{overflow-wrap:anywhere}
+.upload-box{min-width:0;grid-template-columns:minmax(0,1fr)}
+.upload-box>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.upload-box input[type=file]{width:100%;min-width:0}
+.photo-status{width:100%;margin:0!important;text-align:left}
+.photo-warning{color:#963d35}

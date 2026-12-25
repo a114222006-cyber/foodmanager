@@ -152,25 +152,16 @@ def make_application(sessions=None, public_origin=None):
                             return json_error(start_response,"415 Unsupported Media Type","請使用 JSON。")
                         body=json.loads(environ["wsgi.input"].read(n))
                         if not isinstance(body,dict):raise ValueError
-                    if path=="/api/scan":
-                        # Reject unusually large decoded image dimensions before native OpenCV.
-                        import base64
-                        from io import BytesIO
-                        from PIL import Image
-                        image=base64.b64decode(body.get("image",""),validate=True)
-                        try:
-                            with Image.open(BytesIO(image)) as im:
-                                if im.width*im.height > 16_000_000:
-                                    return json_error(start_response,"400 Bad Request","圖片解析度太大；請壓縮後再試。")
-                        except Image.DecompressionBombError:
-                            return json_error(start_response,"400 Bad Request","圖片解析度太大；請壓縮後再試。")
+                    # 影像驗證委派給 app.scan_image()，統一檢查大小、格式和像素。
+                    # 不重複解碼，也不把所有影像錯誤都當成格式不正確。
                 except (ValueError,TypeError,OSError,ImportError):
-                    return json_error(start_response,"400 Bad Request","請求資料或照片格式不正確。")
+                    return json_error(start_response,"400 Bad Request","上傳請求資料不正確，請重新操作。")
             code,res=handle(manager,method,path,body)
             status={200:"200 OK",400:"400 Bad Request",404:"404 Not Found",409:"409 Conflict",500:"500 Internal Server Error"}.get(code,"500 Internal Server Error")
             # Do not return stack traces, paths or native errors to public visitors.
             if code>=500:res={"error":"伺服器處理失敗，請稍後再試。"}
-            elif code==400 and path=="/api/scan":res={"error":"辨識未成功；請確認照片、模型及條碼，或改用手動輸入。"}
+            elif code==400 and path=="/api/scan" and "error_code" not in res:
+                res={"error":"辨識處理失敗，請重新選擇照片或改用手動輸入。"}
             return response(start_response,status,res,cookie=token)
         finally:
             sessions.release(token)

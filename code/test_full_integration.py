@@ -145,6 +145,86 @@ class TestCompleteProject(unittest.TestCase):
         self.assertEqual(status, 200, result)
         self.assertNotIn("barcode_sync", result)
 
+    def test_unified_food_state(self):
+        """單一狀態欄轉為舊有推論事實，仍使用 R17；不接受不相符的狀態。"""
+        meta = self.manager.meta()
+        self.assertEqual(meta["food_aliases"]["蘋果"], "apple")
+        self.assertEqual({x["value"] for x in meta["food_state_options"]["apple"]},
+                         {"fresh_whole", "fresh_cut", "unknown"})
+        self.assertEqual({x["value"] for x in meta["food_state_options"]["egg"]},
+                         {"raw_shell", "hard_boiled", "unknown"})
+        raw = {"food":"蘋果", "food_state":"fresh_cut", "quantity":1, "unit":"顆",
+               "compartment":"冷藏", "stored_on":self.manager.today(),
+               "proper_storage":True, "temperature_c":4}
+        status, result = handle(self.manager, "POST", "/api/items", raw)
+        self.assertEqual(status, 200, result)
+        self.assertEqual(result["items"][-1]["processing_state"], "prepared")
+        self.assertEqual(result["items"][-1]["shelf_rule"], "R17")
+        before = self.manager.state()
+        status, result = handle(self.manager, "POST", "/api/items", {**raw, "food_state":"raw_shell"})
+        self.assertEqual(status, 400, result)
+        self.assertEqual(self.manager.state(), before)
+
+    def test_uncovered_food_state_and_tomato(self):
+        """未知飲用水與未確認成熟番茄可以登錄，但不可自行估算期限。"""
+        raw = {"food":"瓶裝飲用水", "food_state":"unknown", "quantity":1, "unit":"瓶",
+               "compartment":"冷藏", "stored_on":self.manager.today(),
+               "proper_storage":True, "temperature_c":4}
+        status, result = handle(self.manager, "POST", "/api/items", raw)
+        self.assertEqual(status, 200, result)
+        self.assertIsNone(result["items"][-1]["remaining_days"])
+        for choice, expected in (("fresh_whole", None), ("ripe_tomato_whole", "R19")):
+            status, result = handle(self.manager, "POST", "/api/items",
+                {**raw, "food":"西紅柿", "food_state":choice, "unit":"顆"})
+            self.assertEqual(status, 200, result)
+            self.assertEqual(result["items"][-1]["shelf_rule"], expected)
+
+    def test_barcode_image_formats(self):
+        """實際解碼 JPEG、PNG、WebP；不依賴上傳檔名或宣告 MIME。"""
+        from io import BytesIO
+        from PIL import Image
+        with Image.open(ROOT/"input/test_images/barcode_ean13.png") as original:
+            for fmt in ("JPEG", "PNG", "WEBP"):
+                with self.subTest(format=fmt):
+                    out=BytesIO()
+                    original.convert("RGB").save(out,format=fmt)
+                    status, result = handle(self.manager, "POST", "/api/scan",
+                        {"mode":"barcode","image":base64.b64encode(out.getvalue()).decode(),
+                         "filename":"I.JPG","mime":"application/octet-stream"})
+                    self.assertEqual(status, 200, result)
+                    self.assertEqual(result["codes"][0]["code"], "2001234567893")
+
+    def test_photo_error_details(self):
+        """針對內容錯誤、空檔、Base64、過大解析度與 HEIF 回傳不同原因。"""
+        from io import BytesIO
+        from PIL import Image
+        big=BytesIO()
+        Image.new("RGB",(4001,4000),"white").save(big,format="PNG")
+        for raw, expected in [
+            (b"", "empty_image"),
+            (b"not actually an image", "unsupported_image"),
+            (b"\x89PNG\r\n\x1a\nwrong", "invalid_image"),
+            (b"\x00\x00\x00\x18ftypheic", "unsupported_image"),
+            (big.getvalue(), "image_dimensions"),
+        ]:
+            with self.subTest(expected=expected):
+                status, result = handle(self.manager, "POST", "/api/scan",
+                    {"mode":"food", "image":base64.b64encode(raw).decode()})
+                self.assertEqual(status, 400, result)
+                self.assertEqual(result["error_code"], expected)
+        status, result=handle(self.manager,"POST","/api/scan",{"mode":"food","image":"!!!"})
+        self.assertEqual((status,result["error_code"]),(400,"invalid_base64"))
+
+    def test_valid_photo_model_failure_not_format(self):
+        """圖片已通過驗證，但模型發生錯誤時應清楚回報，不誤認照片格式錯誤。"""
+        from unittest.mock import patch
+        img=next((ROOT/"input/raw_images/apple").glob("*.jpg")).read_bytes()
+        with patch("predict_food.predict_food",side_effect=RuntimeError("simulated model error")):
+            status,result=handle(self.manager,"POST","/api/scan",
+                {"mode":"food","image":base64.b64encode(img).decode()})
+        self.assertEqual((status,result["error_code"]),(400,"svm_unavailable"))
+        self.assertIn("照片格式驗證已通過",result["error"])
+
     def test_bad_image(self):
         """拒絕偽裝 PNG 標頭、不完整圖片，以及不支援的辨識模式。"""
         for body in ({"mode":"food","image":base64.b64encode(b"\x89PNG\r\n\x1a\nwrong").decode()},
