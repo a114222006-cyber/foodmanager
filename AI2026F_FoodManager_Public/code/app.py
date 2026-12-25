@@ -6,21 +6,18 @@
 @project: AI2026F - 食在不浪費
 
 Problem:
-    整合食材庫存管理、影像與條碼辨識、效期推論、
-    料理搜尋、口味推薦及食材浪費分析，建立互動式網頁。
+    整合食材庫存、影像與條碼輸入、效期推論、料理搜尋、口味推薦及浪費分析。
 
 Interface:
     公開網站：https://foodmanager-nwem.onrender.com
-    使用方式：使用者直接透過瀏覽器開啟網站，
-              不需要安裝 Python 或執行終端機指令。
+    使用方式：直接透過瀏覽器開啟網站，無須安裝 Python 或輸入終端機指令。
 
 Strategy:
-    使用 JSON API 管理食材資料，整合 Rule Base、
-    Logic Reasoning、Searching 與 Machine Learning。
-    機器學習採用 SVM、Decision Tree、K-means
-    及 Linear Regression，不使用深度學習。
-    公開網站透過 Docker、Gunicorn 與 public_app.py
-    部署於 Render 平台。
+    使用 JSON API 整合 Rule Base、Logic Reasoning、Searching、
+    SVM、Decision Tree、K-means 與 Linear Regression（非深度學習）。
+    依食材名稱提供單一狀態選項；後端轉換成既有推論事實。
+    照片依真實格式及像素驗證；儲存時同步建立條碼對應，衝突先確認。
+    公開網站透過 Docker、Gunicorn 與 public_app.py 部署在 Render。
 """
 import argparse
 import base64
@@ -47,13 +44,14 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 MAX_BODY = 12 * 1024 * 1024
 MAX_IMAGE = 7 * 1024 * 1024
+MAX_IMAGE_PIXELS = 16_000_000
 FORMS = {"unknown": "未知／待確認", "fresh_whole": "完整新鮮蔬果",
          "raw_shell": "帶殼生雞蛋", "hard_boiled": "全熟水煮蛋",
          "raw_ground": "新鮮生絞肉", "raw_cut": "新鮮牛／羊／豬整塊生肉",
          "ripening": "熟成中香蕉",
          "fresh_cut": "已切開／削皮的新鮮蔬果",
          "ripe_tomato_whole": "完整已熟成番茄（未切）"}
-# UI 顯示四種加工分類；原本專家規則使用的細部狀態仍獨立保存。
+# 保留原四類加工分類作為資料欄位；網頁只讓使用者選擇一個實際狀態。
 PROCESSING_CATEGORIES = {
     "raw": "生鮮／未加工",
     "prepared": "生鮮／已前處理",
@@ -67,6 +65,47 @@ CATEGORY_FORMS = {
     "dry": (),
 }
 FORM_CATEGORY = {form:category for category, forms in CATEGORY_FORMS.items() for form in forms}
+
+# 這裡只是介面選項／事實對應，不是保存期限規則；天數仍只來自 rules.json。
+PRODUCE_CODES = frozenset(("apple", "spinach", "leaf_lettuce", "lettuce", "leafy_greens",
+    "cabbage", "carrot", "cauliflower", "broccoli", "pear", "banana", "avocado",
+    "peach", "celery", "potato", "onion", "garlic", "citrus", "lemon", "orange", "tomato"))
+
+
+def food_state_options(code):
+    """依已確認的食材代碼，列出使用者能理解的狀態及既有推論事實。"""
+    if code == "egg":
+        choices = [("raw_shell", "帶殼生雞蛋"), ("hard_boiled", "全熟水煮蛋")]
+    elif code == "ground_meat":
+        choices = [("raw_ground", "生絞肉（未煮熟）")]
+    elif code == "whole_cut_meat":
+        choices = [("raw_cut", "整塊新鮮生肉（牛／羊／豬）")]
+    elif code == "tomato":
+        choices = [("ripe_tomato_whole", "整顆、已成熟"),
+                   ("fresh_whole", "整顆未切、未成熟或不確定成熟度"),
+                   ("fresh_cut", "已切開")]
+    elif code == "banana":
+        choices = [("ripening", "完整、尚在熟成中"),
+                   ("fresh_whole", "完整、已成熟或不確定成熟度"),
+                   ("fresh_cut", "已切開或剝皮")]
+    elif code in PRODUCE_CODES:
+        whole = "整顆成熟乾燥洋蔥、未切" if code == "onion" else "完整、未切開或削皮"
+        choices = [("fresh_whole", whole), ("fresh_cut", "已切開或削皮")]
+    else:
+        choices = []
+    choices.append(("unknown", "其他／不確定"))
+    return [{"value": form, "label": label, "form": form,
+             "processing_state": FORM_CATEGORY.get(form, "unknown")} for form, label in choices]
+
+
+class PhotoError(ValueError):
+    """可安全呈現給使用者的照片錯誤，不含內部路徑或例外細節。"""
+
+    def __init__(self, code, message):
+        """保存易於測試的錯誤類別與中文訊息。"""
+        self.code = code
+        super().__init__(message)
+
 
 MODEL_CODES = {"apple": "蘋果", "egg": "雞蛋", "lemon": "檸檬", "onion": "洋蔥", "tomato": "番茄"}
 STATIC = {"/": ("index.html","text/html; charset=utf-8"), "/style.css": ("style.css","text/css; charset=utf-8"),
@@ -103,6 +142,20 @@ def text_field(value, label, max_len=80):
 def has_module(name):
     """檢查選用的 Python 套件是否可找到；僅用於介面就緒狀態。"""
     return importlib.util.find_spec(name) is not None
+
+
+class BarcodeConflict(ValueError):
+    """條碼已對應其他食材；保留原對應與新名稱，讓前端先確認。"""
+
+    def __init__(self, code, existing, requested):
+        """保存必要的衝突資訊，不變更任何庫存或條碼資料。"""
+        self.details = {
+            "error_code": "barcode_conflict",
+            "barcode": code,
+            "existing": existing,
+            "requested": requested,
+        }
+        super().__init__("此條碼已有不同的食材對應，請確認是否更新。")
 
 
 class FoodManager:
@@ -184,19 +237,24 @@ class FoodManager:
     def validate_item(self, raw, item_id, source="manual"):
         """檢查加工細項、保存位置、數量、食譜單位、日期、溫度及保存確認資訊，建立標準批次。"""
         code,name = self.normalize_food(raw.get("food",""))
-        form = raw.get("form","unknown")
-        if form not in FORMS:
-            raise ValueError("請選擇有效的效期推論細項")
-        processing_state = raw.get("processing_state", FORM_CATEGORY.get(form, "unknown"))
-        if not isinstance(processing_state,str) or processing_state not in {*PROCESSING_CATEGORIES,"unknown"}:
-            raise ValueError("請選擇有效的加工狀態")
-        if form != "unknown" and form not in CATEGORY_FORMS.get(processing_state,()):
-            raise ValueError("加工狀態與效期推論細項不一致，請重新確認")
-        # 熟成番茄必須由使用者明確選擇；未確認成熟的整顆番茄不套用 R19/R20。
-        if form == "ripe_tomato_whole" and code != "tomato":
-            raise ValueError("完整已熟成番茄細項僅適用番茄")
-        if form == "fresh_cut" and code in {"egg", "ground_meat", "whole_cut_meat"}:
-            raise ValueError("已切開／削皮的新鮮蔬果不適用蛋類或肉類")
+        options = {option["value"]: option for option in food_state_options(code)}
+        if "food_state" in raw:
+            # 新表單只送出一個選項，後端負責轉成兩個舊欄位。
+            choice = raw["food_state"]
+            if not isinstance(choice, str) or choice not in options:
+                raise ValueError("所選食材狀態與食材名稱不相符，請重新選擇")
+            form = options[choice]["form"]
+            processing_state = options[choice]["processing_state"]
+        else:
+            # 相容課堂舊 API、測試及已保存批次的資料格式。
+            form = raw.get("form", "unknown")
+            if not isinstance(form, str) or form not in options:
+                raise ValueError("所選食材狀態與食材名稱不相符，請重新選擇")
+            processing_state = raw.get("processing_state", FORM_CATEGORY.get(form, "unknown"))
+            if not isinstance(processing_state, str) or processing_state not in {*PROCESSING_CATEGORIES, "unknown"}:
+                raise ValueError("請選擇有效的加工狀態")
+            if form != "unknown" and processing_state != FORM_CATEGORY[form]:
+                raise ValueError("加工狀態與食材狀態不相符，請重新確認")
         compartment = raw.get("compartment")
         if compartment not in COMPARTMENT_STORAGE:
             raise ValueError("請選擇有效的存放格")
@@ -229,7 +287,7 @@ class FoodManager:
         return row
 
     def update_item(self, raw, item_id=None):
-        """新增或編輯指定批次；先完整驗證並推論再原子寫入庫存及 Fire Log。"""
+        """新增或編輯批次；驗證、檢查條碼衝突並推論後，才寫入庫存與對應庫。"""
         state = self.state()
         items = state["items"]
         if item_id is None:
@@ -243,9 +301,22 @@ class FoodManager:
                 raise ValueError("此食材批次不存在")
             row = self.validate_item(raw,item_id,previous.get("source","manual"))
             items[:] = [row if x["id"]==item_id else x for x in items]
+        # 與食材庫存分開的條碼庫，必須在儲存前先確認是否已有不同對應。
+        # dispatch() 的同一把鎖涵蓋整個請求，避免並行操作在檢查後改寫對應。
+        catalog = sync_status = None
+        if row.get("barcode"):
+            code = row["barcode"]
+            catalog, sync_status = self.plan_barcode_mapping(
+                code, row["food"], raw.get("expected_barcode_food_code"))
+        # 無效表單、衝突未確認或推論失敗時，兩份資料都不寫入。
         result = self.run_reasoning(state)
         write_json(self.state_file,state)
+        if sync_status in ("created", "updated"):
+            write_json(self.barcode_file, catalog)
         self.saved_reasoning(result)
+        # 回傳操作結果供前端提示；不混入原本的推論輸出檔。
+        if sync_status is not None:
+            result["barcode_sync"] = sync_status
         return result
 
     def remove_item(self, item_id):
@@ -285,68 +356,119 @@ class FoodManager:
         record = read_json(self.barcode_file).get(code)
         return {"code":code,"found":record is not None,"record":record}
 
-    def barcode_save(self, data):
-        """驗證條碼與食材名稱後更新工作階段對應庫，回傳新紀錄。"""
-        code = self.normalize_barcode(data.get("barcode"))
-        food_code,food = self.normalize_food(data.get("food",""))
+    def plan_barcode_mapping(self, code, food, expected_food_code=None):
+        """規劃條碼對應的新增、沿用或更新；未確認的衝突一律不寫入。
+
+        expected_food_code 是使用者確認時看到的舊食材代碼；若其他操作
+        已更換對應，必須再確認。食材別名經正規化後不算名稱衝突。
+        回傳（規劃後的條碼字典、同步狀態），由呼叫端決定何時儲存。
+        """
+        code = self.normalize_barcode(code)
+        food_code, name = self.normalize_food(food)
         catalog = read_json(self.barcode_file)
-        catalog[code] = {"food":food,"food_code":food_code}
-        write_json(self.barcode_file,catalog)
-        return self.barcode_lookup(code)
+        record = {"food": name, "food_code": food_code}
+        existing = catalog.get(code)
+        if existing is None:
+            catalog[code] = record
+            return catalog, "created"
+        if existing["food_code"] == food_code:
+            return catalog, "matched"
+        if expected_food_code != existing["food_code"]:
+            raise BarcodeConflict(code, existing, record)
+        catalog[code] = record
+        return catalog, "updated"
+
+    def barcode_save(self, data):
+        """手動建立或更新條碼對應，也使用相同的防止錯誤覆蓋邏輯。"""
+        code = self.normalize_barcode(data.get("barcode"))
+        catalog, status = self.plan_barcode_mapping(
+            code, data.get("food", ""), data.get("expected_barcode_food_code"))
+        if status in ("created", "updated"):
+            write_json(self.barcode_file, catalog)
+        result = self.barcode_lookup(code)
+        result["barcode_sync"] = status
+        return result
 
     def scan_image(self, data):
-        """驗證 Base64、格式、大小、解析度後呼叫 SVM 或 ZBar；僅回傳辨識結果，不修改庫存。"""
+        """檢查實際編碼、像素及完整性，再由 SVM 或 ZBar 辨識；不修改庫存。"""
         mode = data.get("mode")
-        if mode not in ("food","barcode"):
-            raise ValueError("辨識模式無效")
+        if mode not in ("food", "barcode"):
+            raise PhotoError("invalid_mode", "辨識模式無效，請選擇食材辨識或掃描條碼。")
+        encoded = data.get("image", "")
+        if not isinstance(encoded, str):
+            raise PhotoError("invalid_base64", "照片上傳資料格式不正確，請重新選擇照片。")
+        if len(encoded) > ((MAX_IMAGE + 2) // 3) * 4:
+            raise PhotoError("image_size", "上傳照片超過 7 MB，請縮小照片後再試。")
         try:
-            raw = base64.b64decode(data.get("image",""),validate=True)
-        except (ValueError,TypeError,binascii.Error):
-            raise ValueError("照片格式無效")
-        if not raw or len(raw)>MAX_IMAGE:
-            raise ValueError("請選擇 7MB 以內的照片")
-        # 只接收常見影像標頭；不要以原始使用者檔名寫入。
-        if not (raw.startswith(b"\xff\xd8\xff") or raw.startswith(b"\x89PNG\r\n\x1a\n") or
-                (raw.startswith(b"RIFF") and raw[8:12]==b"WEBP")):
-            raise ValueError("請上傳 JPG、PNG 或 WebP 照片")
-        suffix = ".jpg" if raw.startswith(b"\xff\xd8\xff") else (".png" if raw.startswith(b"\x89PNG") else ".webp")
-        # 本機與公開入口共用尺寸、影像完整性檢查，避免超大圖片進入 OpenCV。
-        try:
-            from PIL import Image
-        except ImportError as exc:
-            raise ValueError("缺少 Pillow，請安裝影像套件") from exc
+            raw = base64.b64decode(encoded, validate=True)
+        except (ValueError, TypeError, binascii.Error):
+            raise PhotoError("invalid_base64", "照片上傳資料不完整，請重新選擇照片。")
+        if not raw:
+            raise PhotoError("empty_image", "沒有讀取到照片，請重新選擇檔案。")
+        if len(raw) > MAX_IMAGE:
+            raise PhotoError("image_size", "上傳照片超過 7 MB，請縮小照片後再試。")
+        # 不依賴檔名副檔名或瀏覽器 MIME；直接判斷檔案內容。
+        if raw.startswith(b"\xff\xd8\xff"):
+            suffix, expected = ".jpg", "JPEG"
+        elif raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            suffix, expected = ".png", "PNG"
+        elif raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
+            suffix, expected = ".webp", "WEBP"
+        elif raw[4:8] == b"ftyp":
+            raise PhotoError("unsupported_image", "照片內容不是 JPG、PNG 或 WebP（可能為 HEIC／HEIF）。請用預覽程式輸出成 JPEG，不要只改副檔名。")
+        else:
+            raise PhotoError("unsupported_image", "照片內容不是 JPG、PNG 或 WebP；請重新輸出正確格式。")
         from io import BytesIO
         try:
+            from PIL import Image, ImageOps
+        except ImportError as exc:
+            raise PhotoError("image_service", "網站影像處理套件尚未就緒，請稍後再試。") from exc
+        try:
+            # 先檢查圖像大小及格式；通過後再完整解碼，以抓出內容不完整的圖片。
             with Image.open(BytesIO(raw)) as check:
-                if check.width * check.height > 16_000_000:
-                    raise ValueError("圖片尺寸太大")
+                if check.format != expected:
+                    raise PhotoError("unsupported_image", "照片內容與支援格式不符，請重新輸出。")
+                if check.width * check.height > MAX_IMAGE_PIXELS:
+                    raise PhotoError("image_dimensions", "照片解析度過高（超過 1600 萬像素），請縮小後再試。")
                 check.verify()
-        except (ImportError, OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
-            raise ValueError("照片內容無效或尺寸過大，請確認 Pillow 與影像格式") from exc
-        if mode=="food":
+            with Image.open(BytesIO(raw)) as image:
+                image.load()
+                # 條碼使用 EXIF 校正方向，原有 SVM 特徵流程及有效原圖不重新編碼。
+                barcode_image = ImageOps.exif_transpose(image).convert("RGB") if mode == "barcode" else None
+        except PhotoError:
+            raise
+        except Image.DecompressionBombError as exc:
+            raise PhotoError("image_dimensions", "照片解析度過高，請縮小後再試。") from exc
+        except (OSError, ValueError, SyntaxError, TypeError) as exc:
+            raise PhotoError("invalid_image", "照片格式標頭正確，但內容無法完整解碼。請重新拍攝或用預覽程式輸出 JPEG。") from exc
+        if mode == "food":
             try:
-                # 延遲匯入：未安裝 OpenCV 時，其他功能仍可運作。
                 from predict_food import predict_food
                 with tempfile.TemporaryDirectory() as tmp:
-                    img = Path(tmp)/("upload"+suffix)
+                    img = Path(tmp) / ("upload" + suffix)
                     img.write_bytes(raw)
                     code = predict_food(img)
-                return {"mode":"food","food_code":code,"food":MODEL_CODES.get(code,code),
-                        "notice":"SVM 僅辨識五類，未提供可信度分數；請確認或修正，並自行設定加工及保存狀態。"}
-            except (ImportError,OSError,ValueError,RuntimeError,AttributeError,TypeError) as exc:
-                raise ValueError(f"SVM 暫無法辨識：{exc}。請確認 OpenCV、模型套件及版本，或手動輸入。") from exc
+                return {"mode": "food", "food_code": code, "food": MODEL_CODES.get(code, code),
+                        "notice": "SVM 僅辨識五類。請確認名稱並自行選擇食材狀態。"}
+            except Exception as exc:
+                # 照片已通過驗證，因此模型失敗不應誤報為照片格式錯誤。
+                print(f"SVM processing error: {type(exc).__name__}: {exc}", flush=True)
+                raise PhotoError("svm_unavailable", "照片格式驗證已通過，但 SVM 暫時無法辨識；請換一張清晰照片或使用手動登錄。") from exc
         try:
-            from PIL import Image
-            from io import BytesIO
             from pyzbar.pyzbar import decode
-            with Image.open(BytesIO(raw)) as img:
-                if img.width*img.height > 16_000_000:
-                    raise ValueError("圖片尺寸太大")
-                codes = [x.data.decode("utf-8") for x in decode(img.convert("RGB"))]
-            checks = [self.barcode_lookup(c) for c in dict.fromkeys(codes)]
-            return {"mode":"barcode","codes":checks,"notice":"已從影像取得條碼，請確認商品對應；本機資料庫未知時可手動登錄。"}
-        except (ImportError,OSError,ValueError,RuntimeError,UnicodeError) as exc:
-            raise ValueError(f"條碼辨識暫不可用：{exc}。可手動輸入條碼。") from exc
+            codes = []
+            for item in decode(barcode_image):
+                try:
+                    code = self.normalize_barcode(item.data.decode("utf-8"))
+                except (UnicodeError, ValueError):
+                    continue
+                codes.append(code)
+            checks = [self.barcode_lookup(code) for code in dict.fromkeys(codes)]
+            return {"mode": "barcode", "codes": checks,
+                    "notice": "已完成照片解碼；請確認條碼與商品名稱。"}
+        except Exception as exc:
+            print(f"Barcode processing error: {type(exc).__name__}: {exc}", flush=True)
+            raise PhotoError("barcode_unavailable", "照片格式驗證已通過，但條碼辨識暫時無法使用；請改為手動輸入條碼或稍後再試。") from exc
 
     def decision_tree_ready(self):
         """檢查決策樹輸入資料和必要套件是否存在。"""
@@ -394,6 +516,10 @@ class FoodManager:
                 foods.append({"code":k,"name":v.get("name",k),"unit":v["unit"]})
         return {"date":self.today(),"foods":foods,"forms":FORMS,
                 "processing_categories":PROCESSING_CATEGORIES,"category_forms":CATEGORY_FORMS,
+                "food_aliases":self.aliases,
+                "food_state_options":{code:food_state_options(code) for code in self.names},
+                "default_food_state_options":food_state_options(""),
+                "max_image_bytes":MAX_IMAGE,"max_image_pixels":MAX_IMAGE_PIXELS,
                 "compartments":list(COMPARTMENT_STORAGE),"rule_count":len(self.bank["rules"]),
                 "recipe_count":len(recipes["recipes"]),"recipe_note":recipes.get("description",""),
                 "svm_dependencies":all(has_module(x) for x in ("cv2","numpy","pandas","sklearn","joblib")),
@@ -479,6 +605,11 @@ def handle(manager, method, path, body):
     """呼叫 API 分派方法並將驗證、路由與未預期錯誤轉為 HTTP 狀態及 JSON。"""
     try:
         return 200,manager.dispatch(method,path,body)
+    except PhotoError as exc:
+        return 400, {"error": str(exc), "error_code": exc.code}
+    except BarcodeConflict as exc:
+        # 409 明確告知前端需要使用者確認，且保留既有資料。
+        return 409, {"error": str(exc), **exc.details}
     except (ValueError, KeyError, TypeError, OSError) as exc:
         return 400,{"error":str(exc)}
     except LookupError as exc:

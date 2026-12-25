@@ -6,7 +6,8 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<
 const safeUrl = value => {try{const url=new URL(value);return ["http:","https:"].includes(url.protocol)?esc(url.href):"#";}catch{return "#";}};
 const icons={apple:"🍎",egg:"🥚",lemon:"🍋",onion:"🧅",tomato:"🍅",spinach:"🥬",leaf_lettuce:"🥬",lettuce:"🥬",cabbage:"🥬",carrot:"🥕",cauliflower:"🥦",broccoli:"🥦",ground_meat:"🥩",whole_cut_meat:"🥩",banana:"🍌",pear:"🍐",avocado:"🥑",peach:"🍑",potato:"🥔",garlic:"🧄",rice:"🍚",tofu:"◈",noodles:"🍜"};
 const navNames={dashboard:"總覽",inventory:"食材庫存",add:"食材登入",rules:"效期推論",menu:"料理規劃",preferences:"口味推薦",analytics:"浪費分析"};
-let meta=null, current=null, recipeData=null, report=null, previewUrl=null, toastTimer=null;
+let meta=null, current=null, recipeData=null, report=null, toastTimer=null;
+let photoJob=null, photoGeneration=0;
 const selectedItems=new Set();
 let visibleItemIds=[], bulkDeleting=false;
 const status=(item)=>item.remaining_days===null?"unknown":item.remaining_days<=0?"expired":item.remaining_days<3?"near":"normal";
@@ -22,7 +23,8 @@ async function api(path,body,method){
   if(body!==undefined){opts.headers={"Content-Type":"application/json"};opts.body=JSON.stringify(body);}
   const res=await fetch(path,opts);let payload;
   try{payload=await res.json();}catch{throw Error("伺服器回應異常（HTTP "+res.status+"）");}
-  if(!res.ok)throw Error(payload.error||"請求失敗");
+  // 保留 HTTP 狀態與結構化回應，讓條碼衝突可進行確認而非直接覆蓋。
+  if(!res.ok){const error=Error(payload.error||"請求失敗");error.status=res.status;error.payload=payload;throw error;}
   return payload;
 }
 // 執行請求期間鎖定按鈕，避免重複送出；完成後恢復。
@@ -108,62 +110,74 @@ function renderReasoning(){
   }).join("")||'<div class="compact-empty">沒有規則被觸發。請新增或確認食材資料。</div>';
   if(current.unresolved_ids.length)$("fire-log").insertAdjacentHTML("beforeend",'<p class="notice warn">資料不足／無法推論：'+esc(current.unresolved_ids.join("、"))+'。不自行補答案。</p>');
 }
-// 依加工分類重建可選細項，保留有效指定值。
-function updateFormDetail(preferred="unknown"){
-  const category=$("processing-state").value;
-  const forms=meta?.category_forms?.[category]||[];
-  $("form-state").innerHTML='<option value="unknown">待確認</option>'+forms.map(k=>'<option value="'+esc(k)+'">'+esc(meta.forms[k])+'</option>').join("");
-  $("form-state").value=forms.includes(preferred)?preferred:"unknown";
-  $("form-detail-field").hidden=forms.length===0;
+// 將輸入的別名、正式名稱或代碼轉換成後端使用的食材代碼。
+function foodCode(){
+  const name=$("food").value.trim().toLowerCase();
+  const aliases=meta?.food_aliases||{};
+  if(Object.hasOwn(aliases,name))return aliases[name];
+  return meta?.foods.find(f=>f.code.toLowerCase()===name||f.name.toLowerCase()===name)?.code||"";
+}
+// 只顯示該食材相關的狀態；未知品名不自行猜測，已知品名需由人選擇。
+function updateFoodStates(preferred=null){
+  const container=$("food-state-options");
+  if(!$("food").value.trim()){
+    container.innerHTML='<p class="muted">請先輸入食材名稱或完成辨識。</p>';
+    updateProcessingHelp();return;
+  }
+  const code=foodCode(),all=meta?.food_state_options||{};
+  const options=Object.hasOwn(all,code)?all[code]:meta?.default_food_state_options||[];
+  if(options.length===1&&options[0].value==="unknown"){
+    container.innerHTML='<p class="muted">目前沒有此食材的適用狀態選項。可直接登錄，效期待確認。</p><input type="radio" name="food-state" value="unknown" checked hidden>';
+  }else{
+    container.innerHTML=options.map((x,i)=>'<label class="state-option"><input type="radio" name="food-state" value="'+esc(x.value)+'" '+(i===0?'required ':'')+(preferred===x.value?'checked':'')+'><span>'+esc(x.label)+'</span></label>').join("");
+  }
   updateProcessingHelp();
 }
-// 新規則須由使用者確認實際處理日期、食材成熟度與保存方式；不從 SVM 推測。
+// 取得目前唯一的使用者確認狀態；後端再轉換原本兩欄推論事實。
+function selectedFoodState(){return document.querySelector('input[name="food-state"]:checked')?.value||"";}
+// 新規則須由使用者確認實際處理日期和保存方式，而非由 SVM 判定。
 function updateProcessingHelp(){
-  const form=$("form-state").value;
-  const food=$("food").value.trim().toLowerCase();
-  const category=$("processing-state").value;
-  let hint="依食材實際狀態選擇細項；沒有對應規則或條件未確認時，將顯示無法推論。";
+  const form=selectedFoodState(),code=foodCode();
+  let hint="請選擇符合實際情況的食材狀態。沒有規則或保存條件未確認時，顯示無法推論。";
   let dateLabel="放入日期";
   if(form==="fresh_cut"){
     dateLabel="切開／削皮日期";
     hint="請填實際切開或削皮日（未知不可猜測）。確認衛生處理、適當包覆、及時冷藏且全程 0–4°C；不確定就選「不確定」。商品標示優先。";
   }else if(form==="ripe_tomato_whole"){
     dateLabel="熟成後開始保存日";
-    hint="只適用完整且已成熟的番茄。以熟成後開始保存日計算，不因重新登錄或搬移而延長。確認陰涼避光室溫 10–21°C 或全程冷藏 0–4°C。";
-  }else if(category==="raw" && ["番茄","西紅柿","tomato"].includes(food)){
-    hint="若番茄已成熟且未切，請選「完整已熟成番茄（未切）」；未確認成熟的完整番茄不估天數。";
-  }else if(form==="fresh_whole" && ["洋蔥","onion"].includes(food)){
+    hint="以熟成後開始保存日計算，不因重新登錄或搬移而延長。確認陰涼避光室溫 10–21°C 或全程冷藏 0–4°C。";
+  }else if(code==="tomato"&&form==="fresh_whole"){
+    hint="未確認成熟的整顆番茄，系統不估算保存天數。";
+  }else if(form==="fresh_whole"&&code==="onion"){
     hint="完整洋蔥規則限成熟乾燥球莖，確認適當乾燥保存：室溫 10–21°C、通風避光，或冷藏 0–4°C。不是青蔥或切洋蔥。";
-  }else if(form==="fresh_whole" && ["檸檬","lemon"].includes(food)){
+  }else if(form==="fresh_whole"&&code==="lemon"){
     hint="完整檸檬規則限未切、未清洗且妥善存放：避光室溫 10–21°C，或適當包裝冷藏 0–4°C。";
-  }else if(category==="dry"){
-    hint="本版沒有通用乾貨及調味品效期規則；請以商品標示為準，系統不猜測天數。";
+  }else if(form==="unknown"){
+    hint="目前狀態不確定或沒有適用規則，系統不自行猜測保存天數；商品標示優先。";
   }
   $("stored-on-label").textContent=dateLabel;
   $("processing-hint").textContent=hint;
 }
-// 將食材表單恢復新增狀態。
+// 將食材表單及照片恢復新增狀態。
 function clearForm(){
-  $("item-form").reset();$("edit-id").value="";$("add-title").textContent="新增食材";$("save-item").textContent="儲存並推論";$("stored-on").value=meta?.date||"";$("unit").value="份";$("quantity").value="1";$("processing-state").value="";updateFormDetail();$("proper").value="unknown";$("temperature").value="";
-  $("scan-result").hidden=true;$("barcode-result").textContent="";$("barcode-query").value="";$("photo").value="";$("photo-preview").hidden=true;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
+  $("item-form").reset();$("edit-id").value="";$("add-title").textContent="新增食材";$("save-item").textContent="儲存並推論";$("stored-on").value=meta?.date||"";$("unit").value="份";$("quantity").value="1";updateFoodStates();$("proper").value="unknown";$("temperature").value="";
+  $("scan-result").hidden=true;$("barcode-result").textContent="";$("barcode-query").value="";$("photo").value="";resetPhoto();
 }
-// 將已確認的食材名稱填入輸入欄位並同步單位。
+// 辨識只填入名稱；實際食材狀態仍必須由使用者確認。
 function fillFood(food){
-  $("food").value=food;
-  updateUnit();
-  $("processing-state").value="";updateFormDetail();$("proper").value="unknown";
+  $("food").value=food;updateUnit();updateFoodStates();$("proper").value="unknown";
 }
-// 依食譜單位目錄填入對應的食材單位。
+// 依食材代碼或別名填入既有食譜單位。
 function updateUnit(){
-  const q=$("food").value.trim().toLowerCase();
-  const x=meta?.foods.find(f=>f.code.toLowerCase()===q||f.name.toLowerCase()===q);
+  const code=foodCode();
+  const x=meta?.foods.find(f=>f.code===code);
   if(x)$("unit").value=x.unit;
 }
 // 從指定庫存批次填入完整編輯表單。
 function editItem(id){
   const x=current.items.find(i=>i.id===id);if(!x)return;
   clearForm();$("edit-id").value=x.id;$("add-title").textContent="編輯食材";$("save-item").textContent="儲存修改並推論";
-  $("food").value=x.food;$("quantity").value=x.quantity;$("unit").value=x.unit;$("processing-state").value=meta.processing_categories[x.processing_state]?x.processing_state:"";updateFormDetail(x.form);$("compartment").value=x.compartment;$("stored-on").value=x.stored_on||meta.date;$("temperature").value=x.temperature_c??"";$("proper").value=x.proper_storage===true?"yes":x.proper_storage===false?"no":"unknown";$("item-barcode").value=x.barcode||"";go("add");
+  $("food").value=x.food;$("quantity").value=x.quantity;$("unit").value=x.unit;updateFoodStates(x.form);$("compartment").value=x.compartment;$("stored-on").value=x.stored_on||meta.date;$("temperature").value=x.temperature_c??"";$("proper").value=x.proper_storage===true?"yes":x.proper_storage===false?"no":"unknown";$("item-barcode").value=x.barcode||"";go("add");
 }
 // 獲使用者確認後重設工作階段庫存。
 async function reset(mode,button){
@@ -196,25 +210,140 @@ async function refreshAnalytics(){
 }
 // 將逗號及空白分隔的條件文字拆成非空字串。
 function splitList(s){return s.split(/[,，、\s]+/).map(x=>x.trim()).filter(Boolean);}
-// 查詢本機商品對應；若已知則帶入食材名稱。
+// 儲存時若遇到 409 條碼衝突，先取得使用者同意，再帶入舊代碼重送。
+// 取消則不寫入、不清空表單；若確認後對應再次變動，後端仍拒絕舊確認值。
+async function saveWithBarcodeConfirmation(path, body, method){
+  try{return await api(path,body,method);}
+  catch(error){
+    const conflict=error.payload;
+    if(error.status!==409||conflict?.error_code!=="barcode_conflict")throw error;
+    if(!window.confirm("條碼 "+conflict.barcode+" 已對應「"+conflict.existing.food+"」。\n確定要改為「"+conflict.requested.food+"」嗎？\n原有庫存批次不會自動改名。")){
+      notify("已取消儲存，原有條碼對應未變更。");return null;
+    }
+    return await api(path,{...body,expected_barcode_food_code:conflict.existing.food_code},method);
+  }
+}
+// 查詢目前工作階段的商品對應；若已知則帶入食材名稱。
 async function barcodeLookup(code){
   const b=await api("/api/barcode/lookup",{barcode:code});
   $("item-barcode").value=b.code;$("barcode-query").value=b.code;
-  if(b.found){fillFood(b.record.food);$("barcode-result").textContent="本機對應："+b.record.food+"；請確認食材資料。";}
-  else $("barcode-result").textContent="本機尚無此商品。可手動填名稱，並儲存條碼對應。";
+  if(b.found){if($("food").value.trim()!==b.record.food)fillFood(b.record.food);$("barcode-result").textContent="已找到商品對應："+b.record.food+"；請確認食材資料。";}
+  else $("barcode-result").textContent="目前尚無此商品對應；填寫食材名稱後按「儲存並推論」，即會自動建立。";
 }
-// 將所選圖片以 Base64 上傳至後端，顯示辨識結果供人工確認。
+// 只依真正的檔案標頭判斷 MIME，避免 .JPG 大寫或錯誤的瀏覽器 MIME 造成誤判。
+function photoMime(bytes){
+  if(bytes[0]===255&&bytes[1]===216&&bytes[2]===255)return "image/jpeg";
+  if([137,80,78,71,13,10,26,10].every((b,i)=>bytes[i]===b))return "image/png";
+  const part=(a,b)=>String.fromCharCode(...bytes.slice(a,b));
+  if(part(0,4)==="RIFF"&&part(8,12)==="WEBP")return "image/webp";
+  if(part(4,8)==="ftyp")throw Error("檔案內容不是 JPG、PNG 或 WebP（可能是 HEIC／HEIF）。請用預覽程式輸出 JPEG，不要只改副檔名。");
+  throw Error("檔案內容不是可支援的 JPG、PNG 或 WebP，請重新輸出照片。");
+}
+// FileReader 會依 Blob 的真實 MIME 建立可供瀏覽器預覽的 Data URL。
+function photoDataURL(blob){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result));
+    reader.onerror=reader.onabort=()=>reject(Error("無法讀取照片，請重新選擇檔案。"));
+    reader.readAsDataURL(blob);
+  });
+}
+// 嘗試在瀏覽器解碼預覽，以便先確認像素大小；後端仍會獨立驗證。
+function decodePreview(url){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>resolve(img);
+    img.onerror=()=>reject(Error("瀏覽器無法預覽照片。"));
+    img.src=url;
+  });
+}
+// 只有超過上傳限制時才縮小及轉成 JPEG，正常照片保留原始資料。
+async function compactPhoto(img,maxBytes){
+  let scale=Math.min(1,Math.sqrt(12_000_000/(img.naturalWidth*img.naturalHeight)),4096/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement("canvas");
+  for(let attempt=0;attempt<5;attempt++){
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    const ctx=canvas.getContext("2d");
+    if(!ctx)throw Error("瀏覽器無法縮小照片，請手動輸出較小的 JPEG。");
+    ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",Math.max(.72,.94-attempt*.055)));
+    if(blob&&blob.size>0&&blob.size<=maxBytes)return {blob,width:canvas.width,height:canvas.height};
+    scale*=.8;
+  }
+  throw Error("照片仍過大，請用預覽程式縮小後再上傳。");
+}
+// 驗證檔案內容、修正 MIME 並準備預覽和上傳資料，不依副檔名。
+async function preparePhoto(file){
+  const maxBytes=meta?.max_image_bytes||7*1024*1024,maxPixels=meta?.max_image_pixels||16_000_000;
+  if(!file||!file.size)throw Error("請選擇有內容的照片。");
+  if(file.size>25*1024*1024)throw Error("原始照片超過 25 MB，請先縮小後再選擇。");
+  const mime=photoMime(new Uint8Array(await file.slice(0,32).arrayBuffer()));
+  const typed=new Blob([file],{type:mime});
+  let url=await photoDataURL(typed),img;
+  try{img=await decodePreview(url);}
+  catch{
+    if(file.size>maxBytes)throw Error("照片過大且瀏覽器無法縮小，請重新輸出 JPEG。");
+    // 瀏覽器解碼失敗不等於伺服器也無法解碼；允許後端做最終檢查。
+    return {image:url.split(",")[1],preview:null,message:"瀏覽器無法預覽；可嘗試辨識，網站將檢查實際照片內容。",warning:true};
+  }
+  let message="照片已就緒："+img.naturalWidth+" × "+img.naturalHeight+" 像素。";
+  if(file.size>maxBytes||img.naturalWidth*img.naturalHeight>maxPixels){
+    const smaller=await compactPhoto(img,maxBytes);
+    url=await photoDataURL(smaller.blob);
+    message="已自動縮小照片為 "+smaller.width+" × "+smaller.height+" 像素；原始檔不會被修改。";
+  }
+  return {image:url.split(",")[1],preview:url,message,warning:false};
+}
+// 選取新照片或清空表單時，忽略尚未完成的舊預覽工作。
+function resetPhoto(){
+  photoGeneration++;photoJob=null;
+  $("photo-preview").hidden=true;$("photo-preview").removeAttribute("src");
+  $("photo-status").hidden=true;$("photo-status").textContent="";
+}
+// 將照片處理結果與原因直接顯示在上傳區，不留破損預覽圖。
+function choosePhoto(file){
+  resetPhoto();$("scan-result").hidden=true;
+  if(!file)return;
+  const generation=photoGeneration,status=$("photo-status");
+  status.hidden=false;status.className="hint photo-status";status.textContent="讀取照片中…";
+  photoJob=preparePhoto(file).then(result=>{
+    if(generation===photoGeneration){
+      status.textContent=result.message;
+      status.className="hint photo-status"+(result.warning?" photo-warning":"");
+      if(result.preview){
+        $("photo-preview").src=result.preview;$("photo-preview").hidden=false;
+      }
+    }
+    return result;
+  }).catch(error=>{
+    if(generation===photoGeneration){status.textContent=error.message;status.className="hint photo-status photo-warning";}
+    return {error:error.message};
+  });
+}
+// 將已驗證或縮小的照片送給辨識 API；錯誤原因直接保留於畫面。
 async function scan(mode,button){
   await busy(button,async()=>{
-    const file=$("photo").files[0];if(!file)throw Error("先選擇照片");
-    if(file.size>7*1024*1024)throw Error("照片須為 7MB 以內");
-    const encoded=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]);r.onerror=reject;r.readAsDataURL(file);});
-    const response=await api("/api/scan",{mode,image:encoded});
-    const box=$("scan-result");box.hidden=false;box.className="notice";
-    if(mode==="food"){
-      fillFood(response.food);box.textContent="SVM 預測："+response.food+"。"+response.notice;
-    }else if(!response.codes.length){box.textContent="沒有辨識出條碼，請重新拍攝或手動輸入。";}
-    else {box.innerHTML='<b>辨識到 '+response.codes.length+' 個條碼</b><div>'+response.codes.map(c=>'<button type="button" class="button ghost small" data-barcode="'+esc(c.code)+'">'+esc(c.code)+(c.found?" · "+esc(c.record.food):" · 未知")+'</button>').join(" ")+'</div><p class="hint">點選欲使用的條碼。</p>';}
+    const generation=photoGeneration,box=$("scan-result");
+    try{
+      if(!photoJob)throw Error("請先選擇照片。");
+      const prepared=await photoJob;
+      if(generation!==photoGeneration)return;
+      if(prepared.error)throw Error(prepared.error);
+      const response=await api("/api/scan",{mode,image:prepared.image});
+      if(generation!==photoGeneration)return;
+      box.hidden=false;box.className="notice";
+      if(mode==="food"){
+        fillFood(response.food);box.textContent="SVM 預測："+response.food+"。"+response.notice;
+      }else if(!response.codes.length){
+        box.textContent="照片格式驗證已通過，但沒有辨識出條碼。請重新拍攝清晰條碼或手動輸入。";
+      }else{
+        box.innerHTML='<b>辨識到 '+response.codes.length+' 個條碼</b><div>'+response.codes.map(c=>'<button type="button" class="button ghost small" data-barcode="'+esc(c.code)+'">'+esc(c.code)+(c.found?" · "+esc(c.record.food):" · 未知")+'</button>').join(" ")+'</div><p class="hint">點選欲使用的條碼。</p>';
+      }
+    }catch(error){
+      if(generation===photoGeneration){box.hidden=false;box.className="notice error";box.textContent=error.message;throw error;}
+    }
   });
 }
 document.addEventListener("click",async e=>{
@@ -231,13 +360,13 @@ document.addEventListener("click",async e=>{
 $("inventory-search").addEventListener("input",renderInventory);
 $("inventory-filter").addEventListener("change",renderInventory);
 $("compartment-filter").addEventListener("change",renderInventory);
-// 食材名稱變動當下清除舊細項，避免延遲 blur 的 change 事件覆蓋使用者剛選的細項。
-$("food").addEventListener("input",()=>{updateUnit();updateFormDetail();$("proper").value="unknown";});
+// 食材改名時清除舊狀態，讓新食材的選項與保存確認重新選擇。
+$("food").addEventListener("input",()=>{updateUnit();updateFoodStates();$("proper").value="unknown";});
 $("food").addEventListener("change",()=>{updateUnit();updateProcessingHelp();});
-$("processing-state").addEventListener("change",()=>{updateFormDetail();$("proper").value="unknown";});
-$("form-state").addEventListener("change",()=>{
+$("food-state-options").addEventListener("change",e=>{
+  if(!e.target.matches('input[name="food-state"]'))return;
   updateProcessingHelp();$("proper").value="unknown";
-  if(["fresh_cut","ripe_tomato_whole"].includes($("form-state").value)) $("stored-on").value="";
+  if(["fresh_cut","ripe_tomato_whole"].includes(selectedFoodState()))$("stored-on").value="";
 });
 // 勾選與批次刪除：只修改已選 ID。
 $("inventory-body").addEventListener("change",e=>{
@@ -270,26 +399,30 @@ $("clear-demo").addEventListener("click",e=>reset("empty",e.currentTarget));
 // 庫存新增或編輯：送出完整表單並以推論結果更新頁面。
 $("item-form").addEventListener("submit",async e=>{
   e.preventDefault();
-  const raw={food:$("food").value,quantity:Number($("quantity").value),unit:$("unit").value,form:$("form-state").value,processing_state:$("processing-state").value,compartment:$("compartment").value,stored_on:$("stored-on").value,temperature_c:$("temperature").value===""?null:Number($("temperature").value),proper_storage:$("proper").value==="unknown"?null:$("proper").value==="yes",barcode:$("item-barcode").value.trim()};
+  const raw={food:$("food").value,quantity:Number($("quantity").value),unit:$("unit").value,food_state:selectedFoodState(),compartment:$("compartment").value,stored_on:$("stored-on").value,temperature_c:$("temperature").value===""?null:Number($("temperature").value),proper_storage:$("proper").value==="unknown"?null:$("proper").value==="yes",barcode:$("item-barcode").value.trim()};
   const id=$("edit-id").value;
-  await busy($("save-item"),async()=>{applyReasoning(await api(id?"/api/items/"+encodeURIComponent(id):"/api/items",raw,id?"PUT":"POST"));clearForm();go("inventory");notify("食材已儲存，效期推論已更新");});
+  if(!raw.food_state){notify("請先選擇食材目前狀態。",true);return;}
+  await busy($("save-item"),async()=>{
+    const result=await saveWithBarcodeConfirmation(id?"/api/items/"+encodeURIComponent(id):"/api/items",raw,id?"PUT":"POST");
+    if(!result)return;
+    applyReasoning(result);clearForm();go("inventory");
+    const barcodeNotice={created:"，已自動建立條碼對應",matched:"，已沿用條碼對應",updated:"，已更新條碼對應"}[result.barcode_sync]||"";
+    notify("食材已儲存，效期推論已更新"+barcodeNotice);
+  });
 });
 // 照片預覽、辨識與條碼資料庫操作。
-$("photo").addEventListener("change",()=>{
-  if(previewUrl)URL.revokeObjectURL(previewUrl);
-  const f=$("photo").files[0];
-  if(f){previewUrl=URL.createObjectURL(f);$("photo-preview").src=previewUrl;$("photo-preview").hidden=false;}else $("photo-preview").hidden=true;
-  $("scan-result").hidden=true;
-});
+$("photo").addEventListener("change",()=>choosePhoto($("photo").files[0]));
 $("scan-food").addEventListener("click",e=>scan("food",e.currentTarget));
 $("scan-barcode").addEventListener("click",e=>scan("barcode",e.currentTarget));
 $("lookup-barcode").addEventListener("click",e=>busy(e.currentTarget,()=>barcodeLookup($("barcode-query").value)));
 $("save-barcode").addEventListener("click",e=>busy(e.currentTarget,async()=>{
   const code=$("barcode-query").value.trim()||$("item-barcode").value.trim();
-  const prior=await api("/api/barcode/lookup",{barcode:code});
-  if(prior.found&&!confirm("此條碼已有對應："+prior.record.food+"。要更新嗎？"))return;
-  await api("/api/barcode/save",{barcode:code,food:$("food").value});
-  await barcodeLookup(code);notify("已儲存本機條碼對應");
+  const result=await saveWithBarcodeConfirmation("/api/barcode/save",{barcode:code,food:$("food").value},"POST");
+  if(!result)return;
+  // 手動儲存對應不清空使用者已填好的加工狀態與保存條件。
+  $("barcode-query").value=result.code;$("item-barcode").value=result.code;
+  $("barcode-result").textContent="已儲存商品對應："+result.record.food+"；請確認食材資料。";
+  notify("已儲存條碼對應");
 }));
 $("rerun").addEventListener("click",e=>busy(e.currentTarget,async()=>{applyReasoning(await api("/api/reason",{}));notify("推論完成");}));
 $("toggle-bank").addEventListener("click",async e=>{const button=e.currentTarget;await busy(button,async()=>{
@@ -360,19 +493,18 @@ async function init(){
   try{
     meta=await api("/api/meta");
     $("food-options").innerHTML=meta.foods.map(f=>'<option value="'+esc(f.name)+'">'+esc(f.code)+'</option>').join("");
-    $("processing-state").innerHTML='<option value="" disabled>請選擇加工／處理狀態</option>'+Object.entries(meta.processing_categories).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join("");
-    updateFormDetail();
+    updateFoodStates();
     $("compartment").innerHTML=meta.compartments.map(x=>'<option>'+esc(x)+'</option>').join("");
     $("compartment-filter").insertAdjacentHTML("beforeend",meta.compartments.map(x=>'<option>'+esc(x)+'</option>').join(""));
     $("recipe-note").textContent=meta.recipe_note;
     $("recipe-count").textContent=meta.recipe_count+" 道食譜，資料來源依 JSON 標示。";
-    $("scan-status").textContent=(meta.svm_dependencies&&meta.svm_model_present?"SVM 套件與模型檔存在；請上傳照片實際辨識並確認結果。":"SVM 模型或依賴尚未就緒；仍可使用手動登入。")+(meta.barcode_dependencies?" 條碼套件存在，仍需 ZBar。":" 條碼影像辨識需要 pyzbar、Pillow 與 ZBar。");
+    $("scan-status").textContent=(meta.svm_dependencies&&meta.svm_model_present?"SVM 可嘗試辨識：蘋果、番茄、雞蛋、洋蔥、檸檬。":"SVM 尚未就緒，可改用手動登錄。")+(meta.barcode_dependencies?" 包裝商品請選「掃描條碼」。":" 條碼辨識尚未就緒，可手動輸入。");
     $("tree-status").textContent=meta.decision_tree_ready?"模型資料已備妥":"缺少套件或資料";
     $("tree-status").className="pill "+(meta.decision_tree_ready?"green":"warm");
     $("run-tree").disabled=!meta.decision_tree_ready;
     $("run-clusters").disabled=!meta.waste_models_ready;
     $("run-regression").disabled=!meta.waste_models_ready;
     clearForm();renderModules();applyReasoning(await api("/api/inventory"),false);
-  }catch(e){$("fatal").hidden=false;$("fatal").textContent="無法連線本機 API："+e.message+"。請確認終端機仍在執行 app.py。";}
+  }catch(e){$("fatal").hidden=false;$("fatal").textContent="網站暫時無法連線："+e.message+"。請重新整理網頁，或稍後再試。";}
 }
 init();
