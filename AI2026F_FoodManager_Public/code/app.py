@@ -2,14 +2,25 @@
 # -*- coding: utf-8 -*-
 """
 @date: 2026/12/12
-@project: AI2026F - 食在不浪費 / Phase 4
-Problem: 將庫存管理、影像/條碼輸入、規則推論與菜單搜尋整合成互動網頁。
-Interface: python3 code/app.py；瀏覽 http://127.0.0.1:8000
-           手機區域網路：python3 code/app.py --lan-ip <Mac 的 Wi-Fi IPv4 位址>
-           LAN 模式只監聽指定的私人 IPv4 位址；無登入驗證，僅限可信任 Wi-Fi。
-Strategy: 使用 JSON API 與獨立本機資料檔；重用第一、二階段演算法。
-          Flask 可用時採用 Flask；否則以 Python HTTPServer 提供相同介面。
-          決策樹使用獨立食譜；K-means 和 Linear Regression 使用既有模擬浪費資料。
+@updated: 2026/12/25
+@project: AI2026F - 食在不浪費
+
+Problem:
+    整合食材庫存管理、影像與條碼辨識、效期推論、
+    料理搜尋、口味推薦及食材浪費分析，建立互動式網頁。
+
+Interface:
+    公開網站：https://foodmanager-nwem.onrender.com
+    使用方式：使用者直接透過瀏覽器開啟網站，
+              不需要安裝 Python 或執行終端機指令。
+
+Strategy:
+    使用 JSON API 管理食材資料，整合 Rule Base、
+    Logic Reasoning、Searching 與 Machine Learning。
+    機器學習採用 SVM、Decision Tree、K-means
+    及 Linear Regression，不使用深度學習。
+    公開網站透過 Docker、Gunicorn 與 public_app.py
+    部署於 Render 平台。
 """
 import argparse
 import base64
