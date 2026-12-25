@@ -2,14 +2,21 @@
 # -*- coding: utf-8 -*-
 """
 @date: 2026/12/12
-@project: AI2026F - 食在不浪費 / Phase 4
-Problem: 將庫存管理、影像/條碼輸入、規則推論與菜單搜尋整合成互動網頁。
-Interface: python3 code/app.py；瀏覽 http://127.0.0.1:8000
-           手機區域網路：python3 code/app.py --lan-ip <Mac 的 Wi-Fi IPv4 位址>
-           LAN 模式只監聽指定的私人 IPv4 位址；無登入驗證，僅限可信任 Wi-Fi。
-Strategy: 使用 JSON API 與獨立本機資料檔；重用第一、二階段演算法。
-          Flask 可用時採用 Flask；否則以 Python HTTPServer 提供相同介面。
-          決策樹使用獨立食譜；K-means 和 Linear Regression 使用既有模擬浪費資料。
+@updated: 2026/12/25
+@project: AI2026F - 食在不浪費
+
+Problem:
+    整合食材庫存、影像與條碼輸入、效期推論、料理搜尋、口味推薦及浪費分析。
+
+Interface:
+    公開網站：https://foodmanager-nwem.onrender.com
+    使用方式：直接透過瀏覽器開啟網站，無須安裝 Python 或輸入終端機指令。
+
+Strategy:
+    使用 JSON API 整合 Rule Base、Logic Reasoning、Searching、
+    SVM、Decision Tree、K-means 與 Linear Regression（非深度學習）。
+    儲存食材時同步建立條碼與食材名稱對應；若有衝突，先確認再更新。
+    公開網站透過 Docker、Gunicorn 與 public_app.py 部署在 Render。
 """
 import argparse
 import base64
@@ -92,6 +99,20 @@ def text_field(value, label, max_len=80):
 def has_module(name):
     """檢查選用的 Python 套件是否可找到；僅用於介面就緒狀態。"""
     return importlib.util.find_spec(name) is not None
+
+
+class BarcodeConflict(ValueError):
+    """條碼已對應其他食材；保留原對應與新名稱，讓前端先確認。"""
+
+    def __init__(self, code, existing, requested):
+        """保存必要的衝突資訊，不變更任何庫存或條碼資料。"""
+        self.details = {
+            "error_code": "barcode_conflict",
+            "barcode": code,
+            "existing": existing,
+            "requested": requested,
+        }
+        super().__init__("此條碼已有不同的食材對應，請確認是否更新。")
 
 
 class FoodManager:
@@ -218,7 +239,7 @@ class FoodManager:
         return row
 
     def update_item(self, raw, item_id=None):
-        """新增或編輯指定批次；先完整驗證並推論再原子寫入庫存及 Fire Log。"""
+        """新增或編輯批次；驗證、檢查條碼衝突並推論後，才寫入庫存與對應庫。"""
         state = self.state()
         items = state["items"]
         if item_id is None:
@@ -232,9 +253,22 @@ class FoodManager:
                 raise ValueError("此食材批次不存在")
             row = self.validate_item(raw,item_id,previous.get("source","manual"))
             items[:] = [row if x["id"]==item_id else x for x in items]
+        # 與食材庫存分開的條碼庫，必須在儲存前先確認是否已有不同對應。
+        # dispatch() 的同一把鎖涵蓋整個請求，避免並行操作在檢查後改寫對應。
+        catalog = sync_status = None
+        if row.get("barcode"):
+            code = row["barcode"]
+            catalog, sync_status = self.plan_barcode_mapping(
+                code, row["food"], raw.get("expected_barcode_food_code"))
+        # 無效表單、衝突未確認或推論失敗時，兩份資料都不寫入。
         result = self.run_reasoning(state)
         write_json(self.state_file,state)
+        if sync_status in ("created", "updated"):
+            write_json(self.barcode_file, catalog)
         self.saved_reasoning(result)
+        # 回傳操作結果供前端提示；不混入原本的推論輸出檔。
+        if sync_status is not None:
+            result["barcode_sync"] = sync_status
         return result
 
     def remove_item(self, item_id):
@@ -274,14 +308,38 @@ class FoodManager:
         record = read_json(self.barcode_file).get(code)
         return {"code":code,"found":record is not None,"record":record}
 
-    def barcode_save(self, data):
-        """驗證條碼與食材名稱後更新工作階段對應庫，回傳新紀錄。"""
-        code = self.normalize_barcode(data.get("barcode"))
-        food_code,food = self.normalize_food(data.get("food",""))
+    def plan_barcode_mapping(self, code, food, expected_food_code=None):
+        """規劃條碼對應的新增、沿用或更新；未確認的衝突一律不寫入。
+
+        expected_food_code 是使用者確認時看到的舊食材代碼；若其他操作
+        已更換對應，必須再確認。食材別名經正規化後不算名稱衝突。
+        回傳（規劃後的條碼字典、同步狀態），由呼叫端決定何時儲存。
+        """
+        code = self.normalize_barcode(code)
+        food_code, name = self.normalize_food(food)
         catalog = read_json(self.barcode_file)
-        catalog[code] = {"food":food,"food_code":food_code}
-        write_json(self.barcode_file,catalog)
-        return self.barcode_lookup(code)
+        record = {"food": name, "food_code": food_code}
+        existing = catalog.get(code)
+        if existing is None:
+            catalog[code] = record
+            return catalog, "created"
+        if existing["food_code"] == food_code:
+            return catalog, "matched"
+        if expected_food_code != existing["food_code"]:
+            raise BarcodeConflict(code, existing, record)
+        catalog[code] = record
+        return catalog, "updated"
+
+    def barcode_save(self, data):
+        """手動建立或更新條碼對應，也使用相同的防止錯誤覆蓋邏輯。"""
+        code = self.normalize_barcode(data.get("barcode"))
+        catalog, status = self.plan_barcode_mapping(
+            code, data.get("food", ""), data.get("expected_barcode_food_code"))
+        if status in ("created", "updated"):
+            write_json(self.barcode_file, catalog)
+        result = self.barcode_lookup(code)
+        result["barcode_sync"] = status
+        return result
 
     def scan_image(self, data):
         """驗證 Base64、格式、大小、解析度後呼叫 SVM 或 ZBar；僅回傳辨識結果，不修改庫存。"""
@@ -468,6 +526,9 @@ def handle(manager, method, path, body):
     """呼叫 API 分派方法並將驗證、路由與未預期錯誤轉為 HTTP 狀態及 JSON。"""
     try:
         return 200,manager.dispatch(method,path,body)
+    except BarcodeConflict as exc:
+        # 409 明確告知前端需要使用者確認，且保留既有資料。
+        return 409, {"error": str(exc), **exc.details}
     except (ValueError, KeyError, TypeError, OSError) as exc:
         return 400,{"error":str(exc)}
     except LookupError as exc:

@@ -22,7 +22,8 @@ async function api(path,body,method){
   if(body!==undefined){opts.headers={"Content-Type":"application/json"};opts.body=JSON.stringify(body);}
   const res=await fetch(path,opts);let payload;
   try{payload=await res.json();}catch{throw Error("伺服器回應異常（HTTP "+res.status+"）");}
-  if(!res.ok)throw Error(payload.error||"請求失敗");
+  // 保留 HTTP 狀態與結構化回應，讓條碼衝突可進行確認而非直接覆蓋。
+  if(!res.ok){const error=Error(payload.error||"請求失敗");error.status=res.status;error.payload=payload;throw error;}
   return payload;
 }
 // 執行請求期間鎖定按鈕，避免重複送出；完成後恢復。
@@ -196,12 +197,25 @@ async function refreshAnalytics(){
 }
 // 將逗號及空白分隔的條件文字拆成非空字串。
 function splitList(s){return s.split(/[,，、\s]+/).map(x=>x.trim()).filter(Boolean);}
-// 查詢本機商品對應；若已知則帶入食材名稱。
+// 儲存時若遇到 409 條碼衝突，先取得使用者同意，再帶入舊代碼重送。
+// 取消則不寫入、不清空表單；若確認後對應再次變動，後端仍拒絕舊確認值。
+async function saveWithBarcodeConfirmation(path, body, method){
+  try{return await api(path,body,method);}
+  catch(error){
+    const conflict=error.payload;
+    if(error.status!==409||conflict?.error_code!=="barcode_conflict")throw error;
+    if(!window.confirm("條碼 "+conflict.barcode+" 已對應「"+conflict.existing.food+"」。\n確定要改為「"+conflict.requested.food+"」嗎？\n原有庫存批次不會自動改名。")){
+      notify("已取消儲存，原有條碼對應未變更。");return null;
+    }
+    return await api(path,{...body,expected_barcode_food_code:conflict.existing.food_code},method);
+  }
+}
+// 查詢目前工作階段的商品對應；若已知則帶入食材名稱。
 async function barcodeLookup(code){
   const b=await api("/api/barcode/lookup",{barcode:code});
   $("item-barcode").value=b.code;$("barcode-query").value=b.code;
-  if(b.found){fillFood(b.record.food);$("barcode-result").textContent="本機對應："+b.record.food+"；請確認食材資料。";}
-  else $("barcode-result").textContent="本機尚無此商品。可手動填名稱，並儲存條碼對應。";
+  if(b.found){if($("food").value.trim()!==b.record.food)fillFood(b.record.food);$("barcode-result").textContent="已找到商品對應："+b.record.food+"；請確認食材資料。";}
+  else $("barcode-result").textContent="目前尚無此商品對應；填寫食材名稱後按「儲存並推論」，即會自動建立。";
 }
 // 將所選圖片以 Base64 上傳至後端，顯示辨識結果供人工確認。
 async function scan(mode,button){
@@ -272,7 +286,13 @@ $("item-form").addEventListener("submit",async e=>{
   e.preventDefault();
   const raw={food:$("food").value,quantity:Number($("quantity").value),unit:$("unit").value,form:$("form-state").value,processing_state:$("processing-state").value,compartment:$("compartment").value,stored_on:$("stored-on").value,temperature_c:$("temperature").value===""?null:Number($("temperature").value),proper_storage:$("proper").value==="unknown"?null:$("proper").value==="yes",barcode:$("item-barcode").value.trim()};
   const id=$("edit-id").value;
-  await busy($("save-item"),async()=>{applyReasoning(await api(id?"/api/items/"+encodeURIComponent(id):"/api/items",raw,id?"PUT":"POST"));clearForm();go("inventory");notify("食材已儲存，效期推論已更新");});
+  await busy($("save-item"),async()=>{
+    const result=await saveWithBarcodeConfirmation(id?"/api/items/"+encodeURIComponent(id):"/api/items",raw,id?"PUT":"POST");
+    if(!result)return;
+    applyReasoning(result);clearForm();go("inventory");
+    const barcodeNotice={created:"，已自動建立條碼對應",matched:"，已沿用條碼對應",updated:"，已更新條碼對應"}[result.barcode_sync]||"";
+    notify("食材已儲存，效期推論已更新"+barcodeNotice);
+  });
 });
 // 照片預覽、辨識與條碼資料庫操作。
 $("photo").addEventListener("change",()=>{
@@ -286,10 +306,12 @@ $("scan-barcode").addEventListener("click",e=>scan("barcode",e.currentTarget));
 $("lookup-barcode").addEventListener("click",e=>busy(e.currentTarget,()=>barcodeLookup($("barcode-query").value)));
 $("save-barcode").addEventListener("click",e=>busy(e.currentTarget,async()=>{
   const code=$("barcode-query").value.trim()||$("item-barcode").value.trim();
-  const prior=await api("/api/barcode/lookup",{barcode:code});
-  if(prior.found&&!confirm("此條碼已有對應："+prior.record.food+"。要更新嗎？"))return;
-  await api("/api/barcode/save",{barcode:code,food:$("food").value});
-  await barcodeLookup(code);notify("已儲存本機條碼對應");
+  const result=await saveWithBarcodeConfirmation("/api/barcode/save",{barcode:code,food:$("food").value},"POST");
+  if(!result)return;
+  // 手動儲存對應不清空使用者已填好的加工狀態與保存條件。
+  $("barcode-query").value=result.code;$("item-barcode").value=result.code;
+  $("barcode-result").textContent="已儲存商品對應："+result.record.food+"；請確認食材資料。";
+  notify("已儲存條碼對應");
 }));
 $("rerun").addEventListener("click",e=>busy(e.currentTarget,async()=>{applyReasoning(await api("/api/reason",{}));notify("推論完成");}));
 $("toggle-bank").addEventListener("click",async e=>{const button=e.currentTarget;await busy(button,async()=>{
