@@ -3,7 +3,7 @@
 - **專案名稱：** AI2026F_FoodManager_Public
 - **課程：** AI2026F 人工智慧
 - **版本：** 1220完整初版
-- **更新日期：** 2026/12/20
+- **更新日期：** 2026/12/25（蔬果規則補強）
 - **技術方向：** 非深度學習（Non-Deep Learning）
 
 ## 1. 專題簡介
@@ -28,12 +28,31 @@
 
 ### 2.1 Rule Base 與 Logic Reasoning
 
-- Knowledge Bank（知識庫）：共 16 條 IF–THEN 規則，R1–R12 為保存估算，R13–R16 為同格相容性。
+- Knowledge Bank（知識庫）：共 24 條 IF–THEN 規則，R1–R12、R17–R24 為保存估算，R13–R16 為同格相容性。
 - 規則與參考來源分開保存於 `input/rules.json`，來源原文與適用條件仍須由組員確認。
 - 採用 Production System（產生式系統）及 Forward Chaining（前向推論）。
 - 推論流程：輸入事實 → 建立工作記憶 → 比對規則 → 解決衝突（優先序）→ 觸發規則 → 更新事實 → 重複推論，直到無可觸發規則或達停止條件。
 - 網頁顯示效期估算、匹配事實、規則依據、停止原因及依執行順序排列的 Fired Rules（Fire Log）。
 - 資訊不足時保留未知狀態，不任意推定效期。
+
+### 2026/12/25 蔬果規則補強
+
+四個加工／處理狀態改為「生鮮／未加工」「生鮮／已前處理」「熟食／加工即食食品」「乾貨／調味品」。後端保留原有 raw/prepared/ready/dry 代碼，新增細項 fresh_cut（已切開／削皮的新鮮蔬果）與 ripe_tomato_whole（完整已熟成番茄）。完整生鮮與切開的食材分別比對，不會套用彼此的期限。切開／削皮日及熟成後開始保存日須手動確認；無法確認時選待確認／不確定，不猜測。
+
+| 規則 | 適用條件（另需確認整段保存期間符合） | 品質／使用規劃估算天數 | 知識來源 |
+|---|---|---:|---|
+| R17 | 已切開／削皮的列名新鮮水果，冷藏 0–4°C | 2 | [9] Virginia Cooperative Extension、[11] FoodSafety.gov |
+| R18 | 已切開／削皮的列名新鮮蔬菜（含番茄、洋蔥），冷藏 0–4°C | 2 | [9]、[11] |
+| R19 | 完整已熟成番茄，冷藏 0–4°C | 1 | [4] Nebraska Extension |
+| R20 | 完整已熟成番茄，陰涼室溫 10–21°C | 7 | [4] |
+| R21 | 完整檸檬，適當包裝冷藏 0–4°C | 7 | [9]、[12] Nebraska 檸檬資料、[11] |
+| R22 | 完整檸檬，避光室溫 10–21°C | 10 | [9]、[12]、[4] |
+| R23 | 完整成熟乾燥球莖洋蔥，冷藏 0–4°C | 30 | [10] PNW Extension、[4] |
+| R24 | 完整成熟乾燥球莖洋蔥，乾燥通風避光室溫 10–21°C | 14 | [10]、[4] |
+
+來源 [4]：[Nebraska Extension Home Food Storage](https://food.unl.edu/free-resource/food-storage/)；[9]：[Virginia Cooperative Extension FST-234P，第 3 頁](https://www.pubs.ext.vt.edu/content/dam/pubs_ext_vt_edu/FST/FST-234/FST-234-PDF.pdf)；[10]：[Pacific Northwest Extension PNW 612，第 19 頁](https://extension.oregonstate.edu/sites/default/files/documents/pnw612.pdf)；[11]：[FoodSafety.gov 保存條件](https://www.foodsafety.gov/blog/maintain-food-safety-while-cutting-food-waste)；[12]：[Nebraska Extension Lemon](https://food.unl.edu/documents/Lemon.pdf)。數字按較短來源與區間下限選取，屬本系統提醒策略，不是食品安全／可食期限。0–4°C 與 10–21°C 為本系統保守適用範圍，並非所有食材的最佳儲存溫度。
+
+仍未加入未確認成熟的完整番茄、冷凍蔬果、不明食材或通用乾貨／調味品期限；有商品標示時須以標示為優先。舊庫存中的檸檬／洋蔥須重新確認本版適用條件。SVM 只辨識食材種類，不代替人工判斷加工狀態、成熟程度、保存條件。原有 SVM、決策樹、K-means、迴歸模型與原始資料不需重訓或更動。
 
 ### 2.2 Searching 料理規劃
 
@@ -163,7 +182,7 @@
 
 ## 4. GitHub 專案層級與資料夾用途
 
-目前 GitHub repository 的專案結構應如下，根目錄放置本說明文件。
+目前 GitHub repository 的專案結構應如下，根目錄放置本說明文件，不需要額外的 `foodmanager-main_1220` 資料夾。
 
 ```text
 foodmanager/
@@ -206,7 +225,7 @@ foodmanager/
     └── requirements.txt
 ```
 
-上列以最新版公開部署 ZIP 的執行檔案為準
+上列以最新版公開部署 ZIP 的執行檔案為準；內層簡短的 README 如已移到 GitHub 根目錄，便不需重複保留。
 
 | 資料夾／檔案 | 用途 |
 |---|---|
@@ -273,11 +292,11 @@ python code/app.py
 
 請將 cd 路徑修改為實際資料夾名稱。若已在相容的 Anaconda 環境，可直接啟用該環境、安裝依賴再執行，不需另外建立 venv。
 
-開啟瀏覽器：https://foodmanager-nwem.onrender.com
+開啟瀏覽器：http://127.0.0.1:8000
 
 停止本機服務：於 Terminal 按 Control+C。
 
-正常操作網頁不必重新訓練 SVM；本機資料可能儲存在執行時建立的 data/ 資料夾。不要將其中的私人庫存上傳至公開 repository。
+正常操作網頁不必重新訓練 SVM；本機資料可能儲存在執行時建立的 data/ 資料夾。不要將其中的私人庫存上傳至公開 repository。舊版既有檸檬與洋蔥的保存確認，使用本版新增規則前需重新確認。
 
 ### 5.3 網頁操作
 
@@ -292,6 +311,8 @@ python code/app.py
 ## 6. GitHub 與 Render 部署
 
 本 repository 使用 GitHub 保存公開部署程式，並以 Render 提供網頁服務。
+
+系統展示網址：https://foodmanager-nwem.onrender.com （本次更新尚待部署後自行驗證）。
 
 本專案現有的部署設定：
 
@@ -316,22 +337,23 @@ python code/app.py
 
 ## 7. 模型驗證與系統測試
 
-1220 完整課堂版已有以下本機測試紀錄：
+1220 完整初版經 2026/12/25 蔬果規則補強後的本機回歸測試紀錄：
 
 | 自動化測試 | 通過數 |
 |---|---:|
-| Rule Base／Forward Chaining | 15 |
+| Rule Base／Forward Chaining | 20 |
 | Searching | 16 |
-| 公開 WSGI 入口 | 8 |
+| 公開 WSGI 入口 | 11 |
 | Decision Tree | 7 |
 | 完整模型與系統整合 | 10 |
-| **合計** | **56** |
+| **合計** | **64** |
 
-另以真實 Chromium 瀏覽器及本機 Gunicorn HTTP 服務完成 8 項操作檢查：
+另以真實 Chromium 瀏覽器及本機 Gunicorn HTTP 服務完成 9 項操作檢查：
 
 - 首頁及示範庫存
 - SVM 實際照片與 EAN-13 條碼辨識
 - 新增食材與 Fire Log
+- 切片蔬果表單、起算日及 R17 實際觸發
 - 正常料理搜尋及無解狀態
 - Decision Tree 口味推薦
 - K-means 分群及 Linear Regression 預測

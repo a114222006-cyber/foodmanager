@@ -115,6 +115,32 @@ function updateFormDetail(preferred="unknown"){
   $("form-state").innerHTML='<option value="unknown">待確認</option>'+forms.map(k=>'<option value="'+esc(k)+'">'+esc(meta.forms[k])+'</option>').join("");
   $("form-state").value=forms.includes(preferred)?preferred:"unknown";
   $("form-detail-field").hidden=forms.length===0;
+  updateProcessingHelp();
+}
+// 新規則須由使用者確認實際處理日期、食材成熟度與保存方式；不從 SVM 推測。
+function updateProcessingHelp(){
+  const form=$("form-state").value;
+  const food=$("food").value.trim().toLowerCase();
+  const category=$("processing-state").value;
+  let hint="依食材實際狀態選擇細項；沒有對應規則或條件未確認時，將顯示無法推論。";
+  let dateLabel="放入日期";
+  if(form==="fresh_cut"){
+    dateLabel="切開／削皮日期";
+    hint="請填實際切開或削皮日（未知不可猜測）。確認衛生處理、適當包覆、及時冷藏且全程 0–4°C；不確定就選「不確定」。商品標示優先。";
+  }else if(form==="ripe_tomato_whole"){
+    dateLabel="熟成後開始保存日";
+    hint="只適用完整且已成熟的番茄。以熟成後開始保存日計算，不因重新登錄或搬移而延長。確認陰涼避光室溫 10–21°C 或全程冷藏 0–4°C。";
+  }else if(category==="raw" && ["番茄","西紅柿","tomato"].includes(food)){
+    hint="若番茄已成熟且未切，請選「完整已熟成番茄（未切）」；未確認成熟的完整番茄不估天數。";
+  }else if(form==="fresh_whole" && ["洋蔥","onion"].includes(food)){
+    hint="完整洋蔥規則限成熟乾燥球莖，確認適當乾燥保存：室溫 10–21°C、通風避光，或冷藏 0–4°C。不是青蔥或切洋蔥。";
+  }else if(form==="fresh_whole" && ["檸檬","lemon"].includes(food)){
+    hint="完整檸檬規則限未切、未清洗且妥善存放：避光室溫 10–21°C，或適當包裝冷藏 0–4°C。";
+  }else if(category==="dry"){
+    hint="本版沒有通用乾貨及調味品效期規則；請以商品標示為準，系統不猜測天數。";
+  }
+  $("stored-on-label").textContent=dateLabel;
+  $("processing-hint").textContent=hint;
 }
 // 將食材表單恢復新增狀態。
 function clearForm(){
@@ -125,7 +151,7 @@ function clearForm(){
 function fillFood(food){
   $("food").value=food;
   updateUnit();
-  $("processing-state").value="";updateFormDetail();
+  $("processing-state").value="";updateFormDetail();$("proper").value="unknown";
 }
 // 依食譜單位目錄填入對應的食材單位。
 function updateUnit(){
@@ -205,8 +231,14 @@ document.addEventListener("click",async e=>{
 $("inventory-search").addEventListener("input",renderInventory);
 $("inventory-filter").addEventListener("change",renderInventory);
 $("compartment-filter").addEventListener("change",renderInventory);
-$("food").addEventListener("change",()=>{updateUnit();updateFormDetail();});
-$("processing-state").addEventListener("change",()=>updateFormDetail());
+// 食材名稱變動當下清除舊細項，避免延遲 blur 的 change 事件覆蓋使用者剛選的細項。
+$("food").addEventListener("input",()=>{updateUnit();updateFormDetail();$("proper").value="unknown";});
+$("food").addEventListener("change",()=>{updateUnit();updateProcessingHelp();});
+$("processing-state").addEventListener("change",()=>{updateFormDetail();$("proper").value="unknown";});
+$("form-state").addEventListener("change",()=>{
+  updateProcessingHelp();$("proper").value="unknown";
+  if(["fresh_cut","ripe_tomato_whole"].includes($("form-state").value)) $("stored-on").value="";
+});
 // 勾選與批次刪除：只修改已選 ID。
 $("inventory-body").addEventListener("change",e=>{
   const box=e.target;
@@ -328,7 +360,7 @@ async function init(){
   try{
     meta=await api("/api/meta");
     $("food-options").innerHTML=meta.foods.map(f=>'<option value="'+esc(f.name)+'">'+esc(f.code)+'</option>').join("");
-    $("processing-state").innerHTML='<option value="" disabled>請選擇加工狀態</option>'+Object.entries(meta.processing_categories).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join("");
+    $("processing-state").innerHTML='<option value="" disabled>請選擇加工／處理狀態</option>'+Object.entries(meta.processing_categories).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join("");
     updateFormDetail();
     $("compartment").innerHTML=meta.compartments.map(x=>'<option>'+esc(x)+'</option>').join("");
     $("compartment-filter").insertAdjacentHTML("beforeend",meta.compartments.map(x=>'<option>'+esc(x)+'</option>').join(""));

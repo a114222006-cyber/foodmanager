@@ -39,17 +39,19 @@ MAX_IMAGE = 7 * 1024 * 1024
 FORMS = {"unknown": "未知／待確認", "fresh_whole": "完整新鮮蔬果",
          "raw_shell": "帶殼生雞蛋", "hard_boiled": "全熟水煮蛋",
          "raw_ground": "新鮮生絞肉", "raw_cut": "新鮮牛／羊／豬整塊生肉",
-         "ripening": "熟成中香蕉"}
+         "ripening": "熟成中香蕉",
+         "fresh_cut": "已切開／削皮的新鮮蔬果",
+         "ripe_tomato_whole": "完整已熟成番茄（未切）"}
 # UI 顯示四種加工分類；原本專家規則使用的細部狀態仍獨立保存。
 PROCESSING_CATEGORIES = {
-    "raw": "生鮮未處理",
-    "prepared": "已前處理 / 半成品",
-    "ready": "熟食 / 即食",
-    "dry": "乾貨與調味品",
+    "raw": "生鮮／未加工",
+    "prepared": "生鮮／已前處理",
+    "ready": "熟食／加工即食食品",
+    "dry": "乾貨／調味品",
 }
 CATEGORY_FORMS = {
-    "raw": ("fresh_whole", "raw_shell", "ripening"),
-    "prepared": ("raw_ground", "raw_cut"),
+    "raw": ("fresh_whole", "raw_shell", "ripening", "ripe_tomato_whole"),
+    "prepared": ("fresh_cut", "raw_ground", "raw_cut"),
     "ready": ("hard_boiled",),
     "dry": (),
 }
@@ -179,6 +181,11 @@ class FoodManager:
             raise ValueError("請選擇有效的加工狀態")
         if form != "unknown" and form not in CATEGORY_FORMS.get(processing_state,()):
             raise ValueError("加工狀態與效期推論細項不一致，請重新確認")
+        # 熟成番茄必須由使用者明確選擇；未確認成熟的整顆番茄不套用 R19/R20。
+        if form == "ripe_tomato_whole" and code != "tomato":
+            raise ValueError("完整已熟成番茄細項僅適用番茄")
+        if form == "fresh_cut" and code in {"egg", "ground_meat", "whole_cut_meat"}:
+            raise ValueError("已切開／削皮的新鮮蔬果不適用蛋類或肉類")
         compartment = raw.get("compartment")
         if compartment not in COMPARTMENT_STORAGE:
             raise ValueError("請選擇有效的存放格")

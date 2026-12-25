@@ -80,12 +80,13 @@
               <label class="field full">食材名稱 <span>*</span><input id="food" list="food-options" required maxlength="80" placeholder="例如：蘋果"><datalist id="food-options"></datalist></label>
               <label class="field">數量 <span>*</span><input id="quantity" type="number" min="1" max="10000" value="1" required></label>
               <label class="field">單位 <span>*</span><input id="unit" required maxlength="10" placeholder="顆、份、根"></label>
-              <label class="field">加工狀態 <span>*</span><select id="processing-state" required></select></label>
+              <label class="field">加工／處理狀態 <span>*</span><select id="processing-state" required></select></label>
               <label class="field" id="form-detail-field" hidden>效期推論細項<select id="form-state"></select></label>
               <label class="field">存放格<select id="compartment"></select></label>
-              <label class="field">放入日期 <span>*</span><input id="stored-on" type="date" required></label>
+              <label class="field"><span id="stored-on-label">放入日期</span> <span>*</span><input id="stored-on" type="date" required></label>
               <label class="field">實際儲存溫度（°C）<input id="temperature" type="number" min="-60" max="80" step="0.1" placeholder="未知可留空"></label>
-              <label class="field full">是否確認整段保存期間符合條件？<select id="proper"><option value="unknown">不確定（不自行推論）</option><option value="yes">已確認符合</option><option value="no">不符合</option></select></label>
+              <p id="processing-hint" class="hint full" aria-live="polite"></p>
+              <label class="field full">是否確認整段保存期間符合上述適用條件？<select id="proper"><option value="unknown">不確定（不自行推論）</option><option value="yes">已確認符合</option><option value="no">不符合</option></select></label>
               <label class="field full">商品條碼（選填）<input id="item-barcode" maxlength="80" placeholder="由查詢或掃描帶入"></label>
             </div>
             <div class="notice">影像分類不能判斷生蛋或水煮蛋、是否變質、真實效期與適用保存狀態，請手動確認。</div>

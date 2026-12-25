@@ -29,7 +29,9 @@ STORAGE = {"refrigerated": "refrigerated", "冷藏": "refrigerated",
            "room": "room", "室溫": "room"}
 FORM = {"新鮮完整": "fresh_whole", "帶殼生蛋": "raw_shell",
         "水煮蛋": "hard_boiled", "全熟水煮蛋": "hard_boiled",
-        "生絞肉": "raw_ground", "整塊生肉": "raw_cut", "熟成中": "ripening"}
+        "生絞肉": "raw_ground", "整塊生肉": "raw_cut", "熟成中": "ripening",
+        "已切開／削皮的新鮮蔬果": "fresh_cut",
+        "完整已熟成番茄（未切）": "ripe_tomato_whole"}
 COMPARTMENT_STORAGE = {"冷藏": "refrigerated", "蔬菜層": "refrigerated",
                        "水果層": "refrigerated", "冷凍": "frozen",
                        "室溫櫥櫃": "room"}
@@ -299,7 +301,7 @@ def brief_state(snapshot):
 
 def brief_evidence(step):
     """將匹配事實整理成可閱讀的規則觸發依據。"""
-    field_names = {"food_code": "食材分類", "form": "加工狀態", "storage": "儲存位置",
+    field_names = {"food_code": "食材分類", "form": "效期推論細項", "storage": "儲存位置",
                    "proper_storage": "保存條件確認", "temperature_c": "溫度°C"}
     parts = []
     for key, evidence in step["matched_facts"].items():

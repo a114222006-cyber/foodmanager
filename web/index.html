@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f2f5ef">
+<title>食在不浪費｜AI FoodManager</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+<style>input[data-select-item],#select-all-items{width:20px;height:20px;accent-color:#496b43;cursor:pointer;vertical-align:middle}</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">❧</span><div><strong>食在不浪費</strong><small>FOODMANAGER AI</small></div></div>
+    <div class="nav-label">管理中心</div>
+    <nav aria-label="主要功能">
+      <button class="nav active" data-target="dashboard"><span>▦</span>總覽</button>
+      <button class="nav" data-target="inventory"><span>▤</span>食材庫存</button>
+      <button class="nav" data-target="add"><span>＋</span>食材登入</button>
+      <button class="nav" data-target="rules"><span>◇</span>效期推論</button>
+      <button class="nav" data-target="menu"><span>☰</span>料理規劃</button>
+      <button class="nav" data-target="preferences"><span>♥</span>口味推薦</button>
+      <button class="nav" data-target="analytics"><span>▥</span>浪費分析</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="side-status"><span class="dot"></span> 完整課堂展示</div>
+      <small>Rule Base · Reasoning · Searching · ML</small>
+      <button id="load-demo" class="button light small">載入示範庫存</button>
+      <button id="clear-demo" class="button ghost small">清空庫存</button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><span class="breadcrumb">AI FOOD MANAGER / <b id="crumb">總覽</b></span><p id="today">讀取日期中…</p></div>
+      <div class="top-actions"><span id="source-badge" class="pill warm">載入中</span><button class="button primary" data-go="add">＋ 新增食材</button></div>
+    </header>
+    <div id="toast" role="status" class="toast" hidden></div>
+    <div id="fatal" class="notice error" hidden></div>
+    <div class="notice">公開課堂展示版｜每個瀏覽器的庫存獨立、暫時保存。請勿上傳含有私人資訊的照片；重啟或逾時後可能重設。</div>
+
+    <!-- 系統概況、即期批次及模組就緒狀態 -->
+    <section id="dashboard" class="page active">
+      <div class="hero">
+        <div class="hero-copy"><div class="eyebrow">LET'S WASTE LESS</div><h1>好好使用每一份食材。</h1><p>從冰箱庫存、保存估算，到三天料理規劃，讓珍貴的食材不被遺忘。</p><button class="button hero-button" data-go="menu">開始料理規劃 <span>→</span></button></div>
+        <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 290 190" role="img"><rect x="101" y="13" width="104" height="164" rx="15" fill="#dbe7cd" stroke="#b9cca4" stroke-width="2"/><rect x="112" y="25" width="82" height="56" rx="8" fill="#f1f5de"/><rect x="112" y="88" width="82" height="78" rx="8" fill="#f1f5de"/><path d="M112 120H194" stroke="#b9cca4" stroke-width="3"/><rect x="116" y="42" width="4" height="20" rx="2" fill="#8ca77a"/><rect x="116" y="101" width="4" height="18" rx="2" fill="#8ca77a"/><circle cx="71" cy="114" r="22" fill="#e59671"/><path d="M71 92Q69 80 79 77" stroke="#637f4d" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M72 84Q53 67 51 88Q64 95 72 84" fill="#719457"/><ellipse cx="233" cy="135" rx="22" ry="15" transform="rotate(-25 233 135)" fill="#e6ce77"/><path d="M226 119Q224 103 242 105Q242 116 226 119" fill="#789652"/><path d="M39 151Q60 124 86 153L75 170H48Z" fill="#93af74"/><path d="M47 153L42 129M60 153V125M73 153L85 133" stroke="#91af74" stroke-width="7" stroke-linecap="round"/><circle cx="232" cy="46" r="20" fill="none" stroke="#a0bc8e" stroke-dasharray="3 6"/><path d="M232 32V60M218 46H246" stroke="#b5cba2" stroke-width="2"/><path d="M25 181H267" stroke="#637f61" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/></svg></div>
+      </div>
+      <div class="metrics" id="metrics"></div>
+      <div class="split dashboard-split">
+        <article class="panel"><div class="panel-head"><div><span class="eyebrow">PRIORITY</span><h2>優先處理提醒</h2></div><button class="button ghost small" data-go="inventory">查看庫存 →</button></div><div id="priority-list"></div></article>
+        <article class="panel"><div class="panel-head"><div><span class="eyebrow">STORAGE</span><h2>分區庫存</h2></div></div><div id="storage-summary"></div></article>
+      </div>
+      <article class="panel integration"><div class="panel-head"><div><span class="eyebrow">SYSTEM</span><h2>AI 功能整合</h2></div><span class="pill green">非深度學習</span></div><div id="module-summary" class="module-grid"></div></article>
+    </section>
+
+    <!-- 獨立批次清單、篩選及勾選刪除 -->
+    <section id="inventory" class="page">
+      <div class="page-heading"><div><span class="eyebrow">MY INVENTORY</span><h1>食材庫存</h1><p>以獨立批次保存數量與日期，避免把不同效期的食材混為一筆。</p></div><button class="button primary" data-go="add">＋ 新增批次</button></div>
+      <div class="panel">
+        <div class="toolbar"><label class="search-field">⌕ <input id="inventory-search" type="search" placeholder="搜尋食材或批次 ID"></label><select id="inventory-filter" aria-label="庫存篩選"><option value="all">全部狀態</option><option value="near">即期</option><option value="expired">已達估算期限</option><option value="unknown">資料不足</option></select><select id="compartment-filter" aria-label="分區篩選"><option value="all">全部分區</option></select><span id="inventory-count" class="muted"></span></div>
+        <div class="toolbar"><span id="selection-count" class="muted" aria-live="polite">已勾選 0 筆</span><button type="button" id="bulk-delete" class="button danger small" disabled>刪除已勾選</button></div>
+        <div class="table-scroll"><table><thead><tr><th><input type="checkbox" id="select-all-items" aria-label="勾選目前顯示的全部食材" title="勾選目前顯示的全部食材"></th><th>食材 / 批次</th><th>數量</th><th>存放格</th><th>放入日期</th><th>估算剩餘</th><th>狀態 / 提醒</th><th>操作</th></tr></thead><tbody id="inventory-body"></tbody></table></div>
+        <p class="hint">期限未知的食材需人工確認；不得依估算判定食品可食。</p>
+      </div>
+    </section>
+
+    <!-- 照片/條碼協助登入與人工確認食材資料 -->
+    <section id="add" class="page">
+      <div class="page-heading"><div><span class="eyebrow">ADD FOOD</span><h1 id="add-title">新增食材</h1><p>先確認名稱，再填寫真實的保存狀態及數量。</p></div><button class="button light" data-go="inventory">返回庫存</button></div>
+      <div class="split add-split">
+        <article class="panel"><h2>影像與條碼輸入</h2><p class="muted">辨識結果僅協助填入名稱，需使用者確認後才會更新庫存。</p>
+          <div class="upload-box"><span class="upload-icon">▧</span><strong>選擇或拍攝食材／條碼照片</strong><span class="muted">JPG、PNG、WebP，7 MB 以內</span><input id="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><img id="photo-preview" alt="上傳照片預覽" hidden></div>
+          <div class="two-buttons"><button id="scan-food" class="button primary">SVM 食材辨識</button><button id="scan-barcode" class="button light">掃描條碼</button></div>
+          <p id="scan-status" class="hint">目前辨識範圍：蘋果、番茄、雞蛋、洋蔥、檸檬。</p>
+          <div id="scan-result" class="notice" hidden></div>
+          <div class="line"></div><h3>條碼資料庫</h3><div class="inline-field"><input id="barcode-query" placeholder="手動輸入商品條碼" aria-label="查詢商品條碼"><button id="lookup-barcode" class="button light">查詢</button></div><p class="hint">若無對應商品，可填右側名稱，再按下「儲存條碼對應」。</p><button id="save-barcode" class="button ghost small">儲存條碼對應</button><p id="barcode-result" class="hint" role="status"></p>
+        </article>
+        <article class="panel"><h2>食材資料</h2>
+          <form id="item-form">
+            <input type="hidden" id="edit-id">
+            <div class="form-grid">
+              <label class="field full">食材名稱 <span>*</span><input id="food" list="food-options" required maxlength="80" placeholder="例如：蘋果"><datalist id="food-options"></datalist></label>
+              <label class="field">數量 <span>*</span><input id="quantity" type="number" min="1" max="10000" value="1" required></label>
+              <label class="field">單位 <span>*</span><input id="unit" required maxlength="10" placeholder="顆、份、根"></label>
+              <label class="field">加工／處理狀態 <span>*</span><select id="processing-state" required></select></label>
+              <label class="field" id="form-detail-field" hidden>效期推論細項<select id="form-state"></select></label>
+              <label class="field">存放格<select id="compartment"></select></label>
+              <label class="field"><span id="stored-on-label">放入日期</span> <span>*</span><input id="stored-on" type="date" required></label>
+              <label class="field">實際儲存溫度（°C）<input id="temperature" type="number" min="-60" max="80" step="0.1" placeholder="未知可留空"></label>
+              <p id="processing-hint" class="hint full" aria-live="polite"></p>
+              <label class="field full">是否確認整段保存期間符合上述適用條件？<select id="proper"><option value="unknown">不確定（不自行推論）</option><option value="yes">已確認符合</option><option value="no">不符合</option></select></label>
+              <label class="field full">商品條碼（選填）<input id="item-barcode" maxlength="80" placeholder="由查詢或掃描帶入"></label>
+            </div>
+            <div class="notice">影像分類不能判斷生蛋或水煮蛋、是否變質、真實效期與適用保存狀態，請手動確認。</div>
+            <div class="two-buttons"><button type="submit" class="button primary" id="save-item">儲存並推論</button><button type="button" id="cancel-edit" class="button light">清除表單</button></div>
+          </form>
+        </article>
+      </div>
+    </section>
+
+    <!-- 前向推論 Fire Log 與獨立知識庫 -->
+    <section id="rules" class="page">
+      <div class="page-heading"><div><span class="eyebrow">RULE BASE / LOGIC REASONING</span><h1>動態效期推論</h1><p>讀取獨立 Knowledge Bank；Match → Fire → 更新事實 → 重新 Match。</p></div><button id="rerun" class="button primary">↻ 重新推論</button></div>
+      <div id="reason-metrics" class="metrics three"></div>
+      <article class="panel"><div class="panel-head"><div><h2>Fire Log</h2><p class="muted">依實際觸發順序列出規則、依據及結論。</p></div><span id="stop-reason" class="pill"></span></div><div id="fire-log"></div></article>
+      <article class="panel"><div class="panel-head"><div><h2>Knowledge Bank</h2><p class="muted">獨立規則庫及參考來源。資料不足不自行補答案。</p></div><button id="toggle-bank" class="button light small">展開規則庫</button></div><div id="bank-detail" hidden></div></article>
+    </section>
+
+    <!-- 料理搜尋條件、比較與食譜明細 -->
+    <section id="menu" class="page">
+      <div class="page-heading"><div><span class="eyebrow">SEARCHING / HEURISTICS</span><h1>即期優先料理規劃</h1><p>以庫存推論結果和食譜資料，計算未來三天的低浪費菜單。</p></div></div>
+      <article class="panel"><form id="search-form"><div class="form-grid search-form">
+        <label class="field">規劃天數<select id="days"><option>3</option><option>2</option><option>1</option></select></label>
+        <label class="field">補買設定<select id="allow-purchase"><option value="yes">允許補買缺料</option><option value="no">不允許補買</option></select></label>
+        <label class="field">飲食條件<select id="diet"><option value="">不限制</option><option value="vegetarian">素食標籤</option><option value="vegan">全素標籤</option></select></label>
+        <label class="field">過敏原排除（標籤）<input id="allergens" placeholder="egg, soy, wheat"></label>
+        <label class="field">排除食材代碼<input id="excluded-food" placeholder="apple, egg"></label>
+        <div class="field search-action"><button type="submit" id="run-search" class="button primary">執行四種演算法 →</button></div>
+      </div></form><div id="recipe-note" class="notice"></div><p class="hint">過敏及禁忌僅依現有食譜標籤過濾，不能保證實際食品安全；菜單不會自動扣除庫存。</p></article>
+      <div id="search-results"><article class="panel empty"><div class="empty-icon">☰</div><h2>準備開始搜尋</h2><p>設定規劃條件後，使用 A*、Greedy Best-First、BFS、UCS 比較菜單。</p></article></div>
+      <article class="panel"><div class="panel-head"><div><h2>食譜知識資料</h2><p class="muted" id="recipe-count"></p></div><button id="toggle-recipes" class="button light small">檢視食譜</button></div><div id="recipe-detail" hidden></div></article>
+    </section>
+
+    <!-- 決策樹口味分類表單及評估 -->
+    <section id="preferences" class="page">
+      <div class="page-heading"><div><span class="eyebrow">MACHINE LEARNING / DECISION TREE</span><h1>決策樹口味推薦</h1><p>選擇自己的飲食偏好，預測可能喜歡的料理。</p></div></div>
+      <article class="panel">
+        <div class="panel-head"><div><h2>我的料理偏好</h2><p class="muted">獨立使用組員提供的 25 道食譜及模擬偏好資料。</p></div><span id="tree-status" class="pill gray">檢查模型中</span></div>
+        <form id="taste-form">
+          <div class="form-grid">
+            <label class="field">辣度接受程度<select id="taste-spice"><option value="0">不辣</option><option value="1">微辣</option><option value="2">可吃辣</option></select></label>
+            <label class="field">飲食偏好<select id="taste-vegetarian"><option value="0">不限制</option><option value="1">蛋奶素（依資料標示篩選）</option></select></label>
+            <label class="field">偏好料理類型<select id="taste-cuisine"><option value="無">無特別偏好</option><option value="中式">中式</option><option value="西式">西式</option><option value="中東">中東</option></select></label>
+            <label class="field">喜歡甜食嗎？<select id="taste-sweet"><option value="0">否</option><option value="1">是</option></select></label>
+          </div>
+          <button type="submit" id="run-tree" class="button primary">執行決策樹預測 →</button>
+        </form>
+        <div class="notice warn">課堂示範：偏好標籤由模擬規則產生，不是真人問卷。本功能不依庫存或過敏原篩選，也不是食品安全判定。需要依庫存規劃菜單時，請使用「料理規劃」。</div>
+        <button type="button" class="button light small" data-go="menu">返回料理規劃</button>
+      </article>
+      <div id="taste-results" aria-live="polite"><article class="panel empty"><h2>尚未進行口味分類</h2><p>設定上方四項偏好後，即可查看決策樹的分類結果及模型評估。</p></article></div>
+    </section>
+
+    <!-- 描述統計、K-means 分群與線性迴歸 -->
+    <section id="analytics" class="page">
+      <div class="page-heading"><div><span class="eyebrow">MACHINE LEARNING</span><h1>浪費分析與採買</h1><p>查看模擬浪費統計、K-means 分群及 Linear Regression 採買情境估算。</p></div></div>
+      <article class="panel"><div class="panel-head"><h2>浪費紀錄概況</h2><span class="pill warm">描述性統計</span></div><div id="analytics-summary"></div><div id="analytics-chart"></div><p class="hint" id="analytics-notice"></p></article>
+      <article class="panel"><div class="panel-head"><div><h2>K-means 浪費模式分群</h2><p class="muted">用消耗率、浪費率與保存天數探索模擬批次；以輪廓係數選 k。</p></div><button type="button" id="run-clusters" class="button light small">執行分群</button></div><div id="cluster-result" aria-live="polite">尚未執行。</div></article>
+      <article class="panel"><div class="panel-head"><div><h2>Linear Regression 消耗量估算</h2><p class="muted">輸入模擬採買情境；模型不會自動購買、扣除庫存或判定食材安全。</p></div></div>
+        <form id="regression-form"><div class="form-grid"><label class="field">食材<select id="regression-food"><option value="apple">蘋果</option><option value="egg">雞蛋</option><option value="lemon">檸檬</option><option value="onion">洋蔥</option><option value="tomato">番茄</option></select></label><label class="field">購買量（同一食材單位）<input type="number" id="regression-qty" min="2" max="20" value="10" required></label><label class="field">假定保存天數<input type="number" id="regression-days" min="1" max="14" value="7" required></label></div>
+        <button class="button primary" type="submit" id="run-regression">執行迴歸預測</button></form>
+        <div class="notice warn">訓練資料為 200 筆模擬紀錄。天數是情境輸入，非建議效期；預測量不是實際需求。</div><div id="regression-result" aria-live="polite">尚未執行。</div>
+      </article>
+      <article class="panel"><h2>Machine Learning 整合狀態</h2><div class="module-grid" id="analytics-modules"></div></article>
+    </section>
+    <footer>AI2026F · 食在不浪費　｜　課堂規劃估算，食品標示與實際保存條件優先。公開課堂展示版：每個瀏覽器有獨立的暫存庫存；重新啟動或逾時可能清除。請勿輸入私人資料。</footer>
+  </main>
+</div>
+</body>
+</html>
