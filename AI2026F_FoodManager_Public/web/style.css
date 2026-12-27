@@ -25,3 +25,8 @@
 .upload-box input[type=file]{width:100%;min-width:0}
 .photo-status{width:100%;margin:0!important;text-align:left}
 .photo-warning{color:#963d35}
+
+/* 調整 SVM 食材辨識按鈕與照片上傳區的間距 */
+#scan-food {
+    margin-top: 16px;
+}
