@@ -22,7 +22,7 @@ def encode(df, cols=None):
     return X if cols is None else X.reindex(columns=cols, fill_value=0.0)
 
 def prep_raw(df):
-    """原始：不做清理。標籤不是 1/0 者無法使用而丟棄；缺值數字補 -1、類別補 'nan'。"""
+    """原始：只將有效喜歡／不喜歡標籤轉為 1/0（相容舊資料）；不做其他清理；缺值數字補 -1、類別補 'nan'。"""
     d = df.copy()
     d["y"] = d.liked.map(lambda v: 1 if str(v).strip() in POS else (0 if str(v).strip() in NEG else np.nan))
     d = d.dropna(subset=["y"]).copy()
@@ -162,11 +162,14 @@ def train_for_web(base=BASE):
     model = DecisionTreeClassifier(max_depth=4, random_state=0).fit(X, prepared.y)
     if set(model.classes_) != {0, 1}:
         raise ValueError("口味資料必須同時包含喜歡與不喜歡兩種標籤")
-    with (Path(base) / "input/recipes_decision_tree.json").open(encoding="utf-8-sig") as f:
+    with (Path(base) / "input/recipes.json").open(encoding="utf-8-sig") as f:
         recipe_book = json.load(f)
     recipes = {r["recipe_id"]: r for r in recipe_book["recipes"]}
     if set(feat.index) != set(recipes):
         raise ValueError("決策樹食譜特徵與食譜庫編號不一致")
+    for rid, recipe in recipes.items():
+        if ("vegetarian" in recipe["tags"]) != bool(feat.loc[rid, "vegetarian_ovo"]):
+            raise ValueError("食譜飲食分類與決策樹特徵不一致：" + rid)
     return model, X.columns, feat, recipes, len(prepared), int(prepared.respondent_id.nunique())
 
 

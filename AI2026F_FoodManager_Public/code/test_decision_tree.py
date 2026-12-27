@@ -24,7 +24,7 @@ class TestDecisionTree(unittest.TestCase):
 
     def test_meta_ready(self):
         self.assertTrue(self.manager.meta()["decision_tree_ready"])
-        self.assertEqual(self.manager.meta()["recipe_count"], 20)
+        self.assertEqual(self.manager.meta()["recipe_count"], 25)
 
     def test_prediction_is_model_output(self):
         status, result = self.predict()
@@ -33,6 +33,7 @@ class TestDecisionTree(unittest.TestCase):
         self.assertEqual(result["simulated_users"], 40)
         self.assertEqual(result["total_recipes"], 25)
         self.assertEqual(len(result["results"]), 25)
+        self.assertEqual({r["recipe_id"] for r in result["results"]}, {r["recipe_id"] for r in self.manager.recipe_data()["recipes"]})
         scores = [r["like_score"] for r in result["results"]]
         self.assertEqual(scores, sorted(scores, reverse=True))
         self.assertTrue(all(0 <= s <= 100 for s in scores))
@@ -49,10 +50,10 @@ class TestDecisionTree(unittest.TestCase):
         before = self.manager.state()
         status, result = self.predict(user_vegetarian=1)
         self.assertEqual(status, 200)
-        self.assertTrue(0 < len(result["results"]) < 25)
+        self.assertEqual(len(result["results"]), 17)
         self.assertTrue(all(r["vegetarian_ovo"] for r in result["results"]))
         self.assertEqual(before, self.manager.state())
-        self.assertEqual(self.manager.recipe_data()["recipes"][0]["recipe_id"], "M01")
+        self.assertEqual(self.manager.recipe_data()["recipes"][0]["recipe_id"], "R001")
 
     def test_validation(self):
         for update in ({"user_spice_tolerance": 5}, {"user_spice_tolerance": True},

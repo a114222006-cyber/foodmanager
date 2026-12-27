@@ -1,0 +1,928 @@
+{
+  "as_of": "2026-12-12",
+  "notice": "課堂模擬：成本為量化點數，非實際金額；每克／毫升 2 點、每半茶匙 5 點、其他計件及原份量單位 200 點，再乘補買或浪費權重。新版食譜及量化尺度不同，與舊版成本 76 不可直接比較。第一階段的保存天數是規劃估算，不是食物安全或可食性判定；只估算食譜已列庫存食材，非完整採買清單；飲食及過敏標籤不保證實際食品安全。",
+  "data_note": "料理規劃與口味推薦共用 25 道來源食譜（葷食 8 道、素食 17 道，含 1 道全素候選）。新增原料用量依可查來源，不再統一假設 1 份；未知量及部分未建模配料另列。原組員既有數量仍待完整核對。數量單位分開，不以重量猜測尾數；成本為課堂權重點數，不是金額。",
+  "config": {
+    "days": 3,
+    "purchase_weight": 1,
+    "waste_weight": 5,
+    "allow_purchase": true,
+    "avoid_allergens": [],
+    "required_tags": [],
+    "excluded_food_codes": []
+  },
+  "eligible_recipe_count": 25,
+  "eligible_batch_count": 10,
+  "initial_heuristics": {
+    "H1": 12000,
+    "H2": 8000,
+    "H3": 0
+  },
+  "excluded_inventory": [],
+  "excluded_recipes": [],
+  "results": [
+    {
+      "algorithm": "A*",
+      "status": "ok",
+      "expanded_nodes": 18,
+      "generated_nodes": 432,
+      "goal_nodes": 1,
+      "elapsed_ms": 52.06,
+      "total_cost": 15200,
+      "purchase_cost": 1200,
+      "waste_cost": 14000,
+      "menu": [
+        {
+          "day": 1,
+          "recipe_id": "R018",
+          "name": "紅蘿蔔煎蛋",
+          "used": [
+            {
+              "id": "S006",
+              "food_code": "carrot",
+              "food": "紅蘿蔔",
+              "unit": "根",
+              "quantity": 1,
+              "remaining_days_at_start": 2
+            },
+            {
+              "id": "S003",
+              "food_code": "egg",
+              "food": "雞蛋",
+              "unit": "顆",
+              "quantity": 3,
+              "remaining_days_at_start": 2
+            }
+          ],
+          "purchased": [],
+          "wasted": [
+            {
+              "id": "S001",
+              "food_code": "spinach",
+              "food": "菠菜",
+              "unit": "份",
+              "quantity": 4
+            },
+            {
+              "id": "S004",
+              "food_code": "ground_meat",
+              "food": "絞肉",
+              "unit": "份",
+              "quantity": 2
+            },
+            {
+              "id": "S008",
+              "food_code": "cauliflower",
+              "food": "白花椰菜",
+              "unit": "份",
+              "quantity": 2
+            }
+          ],
+          "purchase_cost": 0,
+          "waste_cost": 8000,
+          "source_url": "https://www.foodnext.net/life/recipes/lunch/paper/4975372633",
+          "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。"
+        },
+        {
+          "day": 2,
+          "recipe_id": "R025",
+          "name": "蘋果派（Apple Pie）",
+          "used": [
+            {
+              "id": "S002",
+              "food_code": "apple",
+              "food": "蘋果",
+              "unit": "顆",
+              "quantity": 2,
+              "remaining_days_at_start": 1
+            },
+            {
+              "id": "S003",
+              "food_code": "egg",
+              "food": "雞蛋",
+              "unit": "顆",
+              "quantity": 1,
+              "remaining_days_at_start": 1
+            }
+          ],
+          "purchased": [
+            {
+              "food_code": "egg",
+              "unit": "顆",
+              "quantity": 1
+            },
+            {
+              "food_code": "wheat_flour",
+              "unit": "克",
+              "quantity": 100
+            },
+            {
+              "food_code": "butter",
+              "unit": "克",
+              "quantity": 110
+            },
+            {
+              "food_code": "sugar",
+              "unit": "克",
+              "quantity": 90
+            }
+          ],
+          "wasted": [
+            {
+              "id": "S006",
+              "food_code": "carrot",
+              "food": "紅蘿蔔",
+              "unit": "根",
+              "quantity": 2
+            },
+            {
+              "id": "S007",
+              "food_code": "cabbage",
+              "food": "高麗菜",
+              "unit": "份",
+              "quantity": 3
+            },
+            {
+              "id": "S009",
+              "food_code": "leaf_lettuce",
+              "food": "葉萵苣",
+              "unit": "份",
+              "quantity": 1
+            }
+          ],
+          "purchase_cost": 800,
+          "waste_cost": 6000,
+          "source_url": "https://icook.tw/recipes/238051",
+          "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。 手動確認（未計入缺料／成本）：水：一鍋（未換算）"
+        },
+        {
+          "day": 3,
+          "recipe_id": "R012",
+          "name": "瑞士汁洋蔥豬扒",
+          "used": [
+            {
+              "id": "S005",
+              "food_code": "whole_cut_meat",
+              "food": "整塊肉",
+              "unit": "份",
+              "quantity": 1,
+              "remaining_days_at_start": 1
+            }
+          ],
+          "purchased": [
+            {
+              "food_code": "whole_cut_meat",
+              "unit": "份",
+              "quantity": 1
+            },
+            {
+              "food_code": "onion",
+              "unit": "顆",
+              "quantity": 1
+            }
+          ],
+          "wasted": [],
+          "purchase_cost": 400,
+          "waste_cost": 0,
+          "source_url": "https://www.sundaykiss.com/?p=33401",
+          "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。"
+        }
+      ],
+      "remaining_inventory": [
+        {
+          "id": "S010",
+          "food_code": "apple",
+          "food": "蘋果",
+          "unit": "顆",
+          "quantity": 1,
+          "remaining_days": 23
+        }
+      ]
+    },
+    {
+      "algorithm": "Greedy Best-First",
+      "status": "ok",
+      "expanded_nodes": 3,
+      "generated_nodes": 72,
+      "goal_nodes": 1,
+      "elapsed_ms": 12.328,
+      "total_cost": 19000,
+      "purchase_cost": 2000,
+      "waste_cost": 17000,
+      "menu": [
+        {
+          "day": 1,
+          "recipe_id": "R021",
+          "name": "香料胡蘿蔔蘋果瑪芬（Spiced carrot & apple muffins）",
+          "used": [
+            {
+              "id": "S002",
+              "food_code": "apple",
+              "food": "蘋果",
+              "unit": "顆",
+              "quantity": 1,
+              "remaining_days_at_start": 2
+            },
+            {
+              "id": "S006",
+              "food_code": "carrot",
+              "food": "紅蘿蔔",
+              "unit": "根",
+              "quantity": 1,
+              "remaining_days_at_start": 2
+            },
+            {
+              "id": "S003",
+              "food_code": "egg",
+              "food": "雞蛋",
+              "unit": "顆",
+              "quantity": 2,
+              "remaining_days_at_start": 2
+            }
+          ],
+          "purchased": [
+            {
+              "food_code": "wheat_flour",
+              "unit": "克",
+              "quantity": 200
+            },
+            {
+              "food_code": "yogurt_volume",
+              "unit": "毫升",
+              "quantity": 100
+            },
+            {
+              "food_code": "cooking_oil",
+              "unit": "毫升",
+              "quantity": 100
+            }
+          ],
+          "wasted": [
+            {
+              "id": "S001",
+              "food_code": "spinach",
+              "food": "菠菜",
+              "unit": "份",
+              "quantity": 4
+            },
+            {
+              "id": "S004",
+              "food_code": "ground_meat",
+              "food": "絞肉",
+              "unit": "份",
+              "quantity": 2
+            },
+            {
+              "id": "S008",
+              "food_code": "cauliflower",
+              "food": "白花椰菜",
+              "unit": "份",
+              "quantity": 2
+            }
+          ],
+          "purchase_cost": 800,
+          "waste_cost": 8000,
+          "source_url": "https://www.bbcgoodfoodme.com/recipes/spiced-carrot-apple-muffins/",
+          "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。 手動確認（未計入缺料／成本）：蜂蜜 50 毫升、香草 1 茶匙、小蘇打 1 茶匙、綜合香料 1½ 茶匙、選用葡萄乾／堅果／種子（未建模）"
+        },
+        {
+          "day": 2,
+          "recipe_id": "R012",
+          "name": "瑞士汁洋蔥豬扒",
+          "used": [
+            {
+              "id": "S005",
+              "food_code": "whole_cut_meat",
+              "food": "整塊肉",
+              "unit": "份",
+              "quantity": 1,
+              "remaining_days_at_start": 2
+            }
+          ],
+          "purchased": [
+            {
+              "food_code": "whole_cut_meat",
+              "unit": "份",
+              "quantity": 1
+            },
+            {
+              "food_code": "onion",
+              "unit": "顆",
+              "quantity": 1
+            }
+          ],
+          "wasted": [
+            {
+              "id": "S002",
+              "food_code": "apple",
+              "food": "蘋果",
+              "unit": "顆",
+              "quantity": 1
+            },
+            {
+              "id": "S003",
+              "food_code": "egg",
+              "food": "雞蛋",
+              "unit": "顆",
+              "quantity": 2
+            },
+            {
+              "id": "S006",
+              "food_code": "carrot",
+              "food": "紅蘿蔔",
+              "unit": "根",
+              "quantity": 2
+            },
+            {
+              "id": "S007",
+              "food_code": "cabbage",
+              "food": "高麗菜",
+              "unit": "份",
+              "quantity": 3
+            },
+            {
+              "id": "S009",
+              "food_code": "leaf_lettuce",
+              "food": "葉萵苣",
+              "unit": "份",
+              "quantity": 1
+            }
+          ],
+          "purchase_cost": 400,
+          "waste_cost": 9000,
+          "source_url": "https://www.sundaykiss.com/?p=33401",
+          "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。"
+        },
+        {
+          "day": 3,
+          "recipe_id": "R001",
+          "name": "番茄蛋花湯",
+          "used": [],
+          "purchased": [
+            {
+              "food_code": "tomato",
+              "unit": "顆",
+              "quantity": 1
+            },
+            {
+              "food_code": "egg",
+              "unit": "顆",
+              "quantity": 3
+            }
+          ],
+          "wasted": [],
+          "purchase_cost": 800,
+          "waste_cost": 0,
+          "source_url": "https://health.udn.com/health/story/6036/4353262",
+          "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。"
+        }
+      ],
+      "remaining_inventory": [
+        {
+          "id": "S010",
+          "food_code": "apple",
+          "food": "蘋果",
+          "unit": "顆",
+          "quantity": 1,
+          "remaining_days": 23
+        }
+      ]
+    },
+    {
+      "algorithm": "BFS",
+      "status": "ok",
+      "expanded_nodes": 626,
+      "generated_nodes": 14425,
+      "goal_nodes": 13800,
+      "elapsed_ms": 272.978,
+      "total_cost": 15200,
+      "purchase_cost": 1200,
+      "waste_cost": 14000,
+      "menu": [
+        {
+          "day": 1,
+          "recipe_id": "R018",
+          "name": "紅蘿蔔煎蛋",
+          "used": [
+            {
+              "id": "S006",
+              "food_code": "carrot",
+              "food": "紅蘿蔔",
+              "unit": "根",
+              "quantity": 1,
+              "remaining_days_at_start": 2
+            },
+            {
+              "id": "S003",
+              "food_code": "egg",
+              "food": "雞蛋",
+              "unit": "顆",
+              "quantity": 3,
+              "remaining_days_at_start": 2
+            }
+          ],
+          "purchased": [],
+          "wasted": [
+            {
+              "id": "S001",
+              "food_code": "spinach",
+              "food": "菠菜",
+              "unit": "份",
+              "quantity": 4
+            },
+            {
+              "id": "S004",
+              "food_code": "ground_meat",
+              "food": "絞肉",
+              "unit": "份",
+              "quantity": 2
+            },
+            {
+              "id": "S008",
+              "food_code": "cauliflower",
+              "food": "白花椰菜",
+              "unit": "份",
+              "quantity": 2
+            }
+          ],
+          "purchase_cost": 0,
+          "waste_cost": 8000,
+          "source_url": "https://www.foodnext.net/life/recipes/lunch/paper/4975372633",
+          "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。"
+        },
+        {
+          "day": 2,
+          "recipe_id": "R025",
+          "name": "蘋果派（Apple Pie）",
+          "used": [
+            {
+              "id": "S002",
+              "food_code": "apple",
+              "food": "蘋果",
+              "unit": "顆",
+              "quantity": 2,
+              "remaining_days_at_start": 1
+            },
+            {
+              "id": "S003",
+              "food_code": "egg",
+              "food": "雞蛋",
+              "unit": "顆",
+              "quantity": 1,
+              "remaining_days_at_start": 1
+            }
+          ],
+          "purchased": [
+            {
+              "food_code": "egg",
+              "unit": "顆",
+              "quantity": 1
+            },
+            {
+              "food_code": "wheat_flour",
+              "unit": "克",
+              "quantity": 100
+            },
+            {
+              "food_code": "butter",
+              "unit": "克",
+              "quantity": 110
+            },
+            {
+              "food_code": "sugar",
+              "unit": "克",
+              "quantity": 90
+            }
+          ],
+          "wasted": [
+            {
+              "id": "S006",
+              "food_code": "carrot",
+              "food": "紅蘿蔔",
+              "unit": "根",
+              "quantity": 2
+            },
+            {
+              "id": "S007",
+              "food_code": "cabbage",
+              "food": "高麗菜",
+              "unit": "份",
+              "quantity": 3
+            },
+            {
+              "id": "S009",
+              "food_code": "leaf_lettuce",
+              "food": "葉萵苣",
+              "unit": "份",
+              "quantity": 1
+            }
+          ],
+          "purchase_cost": 800,
+          "waste_cost": 6000,
+          "source_url": "https://icook.tw/recipes/238051",
+          "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。 手動確認（未計入缺料／成本）：水：一鍋（未換算）"
+        },
+        {
+          "day": 3,
+          "recipe_id": "R012",
+          "name": "瑞士汁洋蔥豬扒",
+          "used": [
+            {
+              "id": "S005",
+              "food_code": "whole_cut_meat",
+              "food": "整塊肉",
+              "unit": "份",
+              "quantity": 1,
+              "remaining_days_at_start": 1
+            }
+          ],
+          "purchased": [
+            {
+              "food_code": "whole_cut_meat",
+              "unit": "份",
+              "quantity": 1
+            },
+            {
+              "food_code": "onion",
+              "unit": "顆",
+              "quantity": 1
+            }
+          ],
+          "wasted": [],
+          "purchase_cost": 400,
+          "waste_cost": 0,
+          "source_url": "https://www.sundaykiss.com/?p=33401",
+          "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。"
+        }
+      ],
+      "remaining_inventory": [
+        {
+          "id": "S010",
+          "food_code": "apple",
+          "food": "蘋果",
+          "unit": "顆",
+          "quantity": 1,
+          "remaining_days": 23
+        }
+      ]
+    },
+    {
+      "algorithm": "UCS",
+      "status": "ok",
+      "expanded_nodes": 30,
+      "generated_nodes": 717,
+      "goal_nodes": 1,
+      "elapsed_ms": 10.389,
+      "total_cost": 15200,
+      "purchase_cost": 1200,
+      "waste_cost": 14000,
+      "menu": [
+        {
+          "day": 1,
+          "recipe_id": "R018",
+          "name": "紅蘿蔔煎蛋",
+          "used": [
+            {
+              "id": "S006",
+              "food_code": "carrot",
+              "food": "紅蘿蔔",
+              "unit": "根",
+              "quantity": 1,
+              "remaining_days_at_start": 2
+            },
+            {
+              "id": "S003",
+              "food_code": "egg",
+              "food": "雞蛋",
+              "unit": "顆",
+              "quantity": 3,
+              "remaining_days_at_start": 2
+            }
+          ],
+          "purchased": [],
+          "wasted": [
+            {
+              "id": "S001",
+              "food_code": "spinach",
+              "food": "菠菜",
+              "unit": "份",
+              "quantity": 4
+            },
+            {
+              "id": "S004",
+              "food_code": "ground_meat",
+              "food": "絞肉",
+              "unit": "份",
+              "quantity": 2
+            },
+            {
+              "id": "S008",
+              "food_code": "cauliflower",
+              "food": "白花椰菜",
+              "unit": "份",
+              "quantity": 2
+            }
+          ],
+          "purchase_cost": 0,
+          "waste_cost": 8000,
+          "source_url": "https://www.foodnext.net/life/recipes/lunch/paper/4975372633",
+          "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。"
+        },
+        {
+          "day": 2,
+          "recipe_id": "R025",
+          "name": "蘋果派（Apple Pie）",
+          "used": [
+            {
+              "id": "S002",
+              "food_code": "apple",
+              "food": "蘋果",
+              "unit": "顆",
+              "quantity": 2,
+              "remaining_days_at_start": 1
+            },
+            {
+              "id": "S003",
+              "food_code": "egg",
+              "food": "雞蛋",
+              "unit": "顆",
+              "quantity": 1,
+              "remaining_days_at_start": 1
+            }
+          ],
+          "purchased": [
+            {
+              "food_code": "egg",
+              "unit": "顆",
+              "quantity": 1
+            },
+            {
+              "food_code": "wheat_flour",
+              "unit": "克",
+              "quantity": 100
+            },
+            {
+              "food_code": "butter",
+              "unit": "克",
+              "quantity": 110
+            },
+            {
+              "food_code": "sugar",
+              "unit": "克",
+              "quantity": 90
+            }
+          ],
+          "wasted": [
+            {
+              "id": "S006",
+              "food_code": "carrot",
+              "food": "紅蘿蔔",
+              "unit": "根",
+              "quantity": 2
+            },
+            {
+              "id": "S007",
+              "food_code": "cabbage",
+              "food": "高麗菜",
+              "unit": "份",
+              "quantity": 3
+            },
+            {
+              "id": "S009",
+              "food_code": "leaf_lettuce",
+              "food": "葉萵苣",
+              "unit": "份",
+              "quantity": 1
+            }
+          ],
+          "purchase_cost": 800,
+          "waste_cost": 6000,
+          "source_url": "https://icook.tw/recipes/238051",
+          "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。 手動確認（未計入缺料／成本）：水：一鍋（未換算）"
+        },
+        {
+          "day": 3,
+          "recipe_id": "R012",
+          "name": "瑞士汁洋蔥豬扒",
+          "used": [
+            {
+              "id": "S005",
+              "food_code": "whole_cut_meat",
+              "food": "整塊肉",
+              "unit": "份",
+              "quantity": 1,
+              "remaining_days_at_start": 1
+            }
+          ],
+          "purchased": [
+            {
+              "food_code": "whole_cut_meat",
+              "unit": "份",
+              "quantity": 1
+            },
+            {
+              "food_code": "onion",
+              "unit": "顆",
+              "quantity": 1
+            }
+          ],
+          "wasted": [],
+          "purchase_cost": 400,
+          "waste_cost": 0,
+          "source_url": "https://www.sundaykiss.com/?p=33401",
+          "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。"
+        }
+      ],
+      "remaining_inventory": [
+        {
+          "id": "S010",
+          "food_code": "apple",
+          "food": "蘋果",
+          "unit": "顆",
+          "quantity": 1,
+          "remaining_days": 23
+        }
+      ]
+    },
+    {
+      "algorithm": "A* (h=0)",
+      "status": "ok",
+      "expanded_nodes": 30,
+      "generated_nodes": 717,
+      "goal_nodes": 1,
+      "elapsed_ms": 10.658,
+      "total_cost": 15200,
+      "purchase_cost": 1200,
+      "waste_cost": 14000,
+      "menu": [
+        {
+          "day": 1,
+          "recipe_id": "R018",
+          "name": "紅蘿蔔煎蛋",
+          "used": [
+            {
+              "id": "S006",
+              "food_code": "carrot",
+              "food": "紅蘿蔔",
+              "unit": "根",
+              "quantity": 1,
+              "remaining_days_at_start": 2
+            },
+            {
+              "id": "S003",
+              "food_code": "egg",
+              "food": "雞蛋",
+              "unit": "顆",
+              "quantity": 3,
+              "remaining_days_at_start": 2
+            }
+          ],
+          "purchased": [],
+          "wasted": [
+            {
+              "id": "S001",
+              "food_code": "spinach",
+              "food": "菠菜",
+              "unit": "份",
+              "quantity": 4
+            },
+            {
+              "id": "S004",
+              "food_code": "ground_meat",
+              "food": "絞肉",
+              "unit": "份",
+              "quantity": 2
+            },
+            {
+              "id": "S008",
+              "food_code": "cauliflower",
+              "food": "白花椰菜",
+              "unit": "份",
+              "quantity": 2
+            }
+          ],
+          "purchase_cost": 0,
+          "waste_cost": 8000,
+          "source_url": "https://www.foodnext.net/life/recipes/lunch/paper/4975372633",
+          "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。"
+        },
+        {
+          "day": 2,
+          "recipe_id": "R025",
+          "name": "蘋果派（Apple Pie）",
+          "used": [
+            {
+              "id": "S002",
+              "food_code": "apple",
+              "food": "蘋果",
+              "unit": "顆",
+              "quantity": 2,
+              "remaining_days_at_start": 1
+            },
+            {
+              "id": "S003",
+              "food_code": "egg",
+              "food": "雞蛋",
+              "unit": "顆",
+              "quantity": 1,
+              "remaining_days_at_start": 1
+            }
+          ],
+          "purchased": [
+            {
+              "food_code": "egg",
+              "unit": "顆",
+              "quantity": 1
+            },
+            {
+              "food_code": "wheat_flour",
+              "unit": "克",
+              "quantity": 100
+            },
+            {
+              "food_code": "butter",
+              "unit": "克",
+              "quantity": 110
+            },
+            {
+              "food_code": "sugar",
+              "unit": "克",
+              "quantity": 90
+            }
+          ],
+          "wasted": [
+            {
+              "id": "S006",
+              "food_code": "carrot",
+              "food": "紅蘿蔔",
+              "unit": "根",
+              "quantity": 2
+            },
+            {
+              "id": "S007",
+              "food_code": "cabbage",
+              "food": "高麗菜",
+              "unit": "份",
+              "quantity": 3
+            },
+            {
+              "id": "S009",
+              "food_code": "leaf_lettuce",
+              "food": "葉萵苣",
+              "unit": "份",
+              "quantity": 1
+            }
+          ],
+          "purchase_cost": 800,
+          "waste_cost": 6000,
+          "source_url": "https://icook.tw/recipes/238051",
+          "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。 手動確認（未計入缺料／成本）：水：一鍋（未換算）"
+        },
+        {
+          "day": 3,
+          "recipe_id": "R012",
+          "name": "瑞士汁洋蔥豬扒",
+          "used": [
+            {
+              "id": "S005",
+              "food_code": "whole_cut_meat",
+              "food": "整塊肉",
+              "unit": "份",
+              "quantity": 1,
+              "remaining_days_at_start": 1
+            }
+          ],
+          "purchased": [
+            {
+              "food_code": "whole_cut_meat",
+              "unit": "份",
+              "quantity": 1
+            },
+            {
+              "food_code": "onion",
+              "unit": "顆",
+              "quantity": 1
+            }
+          ],
+          "wasted": [],
+          "purchase_cost": 400,
+          "waste_cost": 0,
+          "source_url": "https://www.sundaykiss.com/?p=33401",
+          "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。"
+        }
+      ],
+      "remaining_inventory": [
+        {
+          "id": "S010",
+          "food_code": "apple",
+          "food": "蘋果",
+          "unit": "顆",
+          "quantity": 1,
+          "remaining_days": 23
+        }
+      ]
+    }
+  ],
+  "optimal_baseline_agreement": true,
+  "comparison_status": "optimal_agreement"
+}

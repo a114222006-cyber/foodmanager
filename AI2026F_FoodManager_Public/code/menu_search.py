@@ -24,8 +24,8 @@ from pathlib import Path
 from time import perf_counter
 
 ROOT = Path(__file__).resolve().parent.parent
-NOTICE = ("課堂模擬：成本為單位權重而非金額。第一階段的保存天數是規劃估算，"
-          "不是食物安全或可食性判定；示範食譜的過敏標籤不保證實際食品安全。")
+NOTICE = ("課堂模擬：成本為量化點數，非實際金額；每克／毫升 2 點、每半茶匙 5 點、其他計件及原份量單位 200 點，再乘補買或浪費權重。新版食譜及量化尺度不同，與舊版成本 76 不可直接比較。第一階段的保存天數是規劃估算，"
+          "不是食物安全或可食性判定；只估算食譜已列庫存食材，非完整採買清單；飲食及過敏標籤不保證實際食品安全。")
 
 
 def load_json(path):
@@ -74,6 +74,8 @@ class Recipe:
     ingredients: tuple
     allergens: frozenset
     tags: frozenset
+    source_url: str = ""
+    planning_note: str = ""
 
 
 @dataclass(frozen=True)
@@ -147,6 +149,7 @@ class Problem:
     excluded_recipes: tuple
     as_of: str
     data_note: str
+    cost_factors: dict
 
     def initial_state(self):
         """建立第 0 天狀態，保留所有可用批次的初始數量及空食譜集合。"""
@@ -211,12 +214,12 @@ def build_problem(reasoning, recipe_data, config_raw):
             reasons.append("過敏原標籤符合排除設定")
         if not config.required_tags <= tags:
             reasons.append("不符合飲食標籤")
-        if seen & config.excluded_food_codes:
+        if any(food in config.excluded_food_codes or catalog[food].get("canonical_food", food) in config.excluded_food_codes for food in seen):
             reasons.append("含排除食材")
         if reasons:
             excluded_recipes.append({"recipe_id": rid, "name": name, "reason": "；".join(reasons)})
         else:
-            recipes.append(Recipe(rid, name, tuple(ing), allergens, tags))
+            recipes.append(Recipe(rid, name, tuple(ing), allergens, tags, raw.get("data_source", ""), raw.get("planning_note", "") + (" 手動確認（未計入缺料／成本）：" + raw["unquantified_ingredients"] if raw.get("unquantified_ingredients") else "")))
     batches, excluded, batch_ids = [], [], set()
     for raw in reasoning["items"]:
         bid, code, name, unit = (raw[k] for k in ("id","food_code","food","unit"))
@@ -239,7 +242,7 @@ def build_problem(reasoning, recipe_data, config_raw):
     batches.sort(key=lambda b:(b.remaining_days,b.batch_id))
     recipes.sort(key=lambda r:r.recipe_id)
     return Problem(tuple(batches),tuple(recipes),config,tuple(excluded),tuple(excluded_recipes),
-                   reasoning["as_of"], recipe_data.get("description",""))
+                   reasoning["as_of"], recipe_data.get("description",""), {k:positive_integer(v.get("cost_factor",1),"cost_factor") for k,v in catalog.items()})
 
 
 def available_recipes(problem,state):
@@ -252,7 +255,7 @@ def missing_quantities(problem, state, recipe):
     stocks = Counter()
     for b, q in zip(problem.batches,state.quantities):
         stocks[b.key] += q
-    return sum(max(0, i.quantity-stocks[i.key]) for i in recipe.ingredients)
+    return sum(max(0, i.quantity-stocks[i.key])*problem.cost_factors.get(i.food_code,1) for i in recipe.ingredients)
 
 
 def transition(problem,state,recipe):
@@ -289,8 +292,8 @@ def transition(problem,state,recipe):
             waste.append({"id":batch.batch_id,"food_code":batch.food_code,
                           "food":batch.food,"unit":batch.unit,"quantity":qty[i]})
             qty[i] = 0
-    pc = sum(x["quantity"] for x in bought)*problem.config.purchase_weight
-    wc = sum(x["quantity"] for x in waste)*problem.config.waste_weight
+    pc = sum(x["quantity"]*problem.cost_factors.get(x["food_code"],1) for x in bought)*problem.config.purchase_weight
+    wc = sum(x["quantity"]*problem.cost_factors.get(x["food_code"],1) for x in waste)*problem.config.waste_weight
     return (State(next_day,tuple(qty),state.chosen | frozenset([recipe.recipe_id])),
             Step(next_day,recipe,tuple(used),tuple(bought),tuple(waste),pc,wc))
 
@@ -323,7 +326,7 @@ def h1_unavoidable_waste(problem,state):
             expiring_qty = sum(q for d,q in batches if d <= deadline)
             capacity = sum(demand.get(key,[])[:deadline-state.day])
             lower = max(lower,expiring_qty-capacity)
-        unavoidable += lower
+        unavoidable += lower*problem.cost_factors.get(key[0],1)
     return problem.config.waste_weight * unavoidable
 
 
@@ -335,7 +338,7 @@ def h2_urgency(problem,state):
     if state.day == problem.config.days:
         return 0
     return problem.config.waste_weight * sum(
-        q for b,q in zip(problem.batches,state.quantities)
+        q*problem.cost_factors.get(b.food_code,1) for b,q in zip(problem.batches,state.quantities)
         if b.remaining_days-state.day == 1)
 
 
@@ -432,7 +435,8 @@ def result_dict(problem,result):
     for s in node.steps:
         plan.append({"day":s.day,"recipe_id":s.recipe.recipe_id,"name":s.recipe.name,
                      "used":list(s.used),"purchased":list(s.purchased),"wasted":list(s.wasted),
-                     "purchase_cost":s.purchase_cost,"waste_cost":s.waste_cost})
+                     "purchase_cost":s.purchase_cost,"waste_cost":s.waste_cost,
+                     "source_url":s.recipe.source_url,"planning_note":s.recipe.planning_note})
     remaining = [{"id":b.batch_id,"food_code":b.food_code,"food":b.food,"unit":b.unit,
                   "quantity":q,"remaining_days":b.remaining_days-node.state.day}
                  for b,q in zip(problem.batches,node.state.quantities) if q]
@@ -494,7 +498,7 @@ def format_report(report):
     for x in report["excluded_recipes"]:
         lines.append(f'排除食譜 {x["recipe_id"]} {x["name"]}：{x["reason"]}')
     lines += ["", "========== 四種搜尋演算法比較（另含 h=0 驗證） ==========",
-              "演算法                 總成本   補買   浪費   展開   產生   目標   毫秒"]
+              "演算法                 總成本(點)  補買(點)  浪費(點)  展開   產生   目標   毫秒"]
     for r in report["results"]:
         numbers = ["無解" if r[k] is None else str(r[k]) for k in ("total_cost","purchase_cost","waste_cost")]
         lines.append(f'{r["algorithm"]:<22}{numbers[0]:>6}{numbers[1]:>7}{numbers[2]:>7}'

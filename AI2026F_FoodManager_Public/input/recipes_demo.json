@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "20 道簡化測試食譜；非正式食譜、營養或過敏安全資料。正式資料由組員確認完整成分與調味料後替換。",
+  "description": "20 道歷史簡化測試食譜（M01–M20），僅供搜尋演算法回歸測試，不供網站使用。",
   "unit_catalog": {
     "spinach": {
       "unit": "份",
@@ -103,7 +103,9 @@
         }
       ],
       "allergens": [],
-      "tags": [],
+      "tags": [
+        "meat"
+      ],
       "data_source": "demo_simulated"
     },
     {
@@ -122,7 +124,9 @@
         }
       ],
       "allergens": [],
-      "tags": [],
+      "tags": [
+        "meat"
+      ],
       "data_source": "demo_simulated"
     },
     {
@@ -235,7 +239,9 @@
         }
       ],
       "allergens": [],
-      "tags": [],
+      "tags": [
+        "meat"
+      ],
       "data_source": "demo_simulated"
     },
     {
@@ -357,7 +363,9 @@
         }
       ],
       "allergens": [],
-      "tags": [],
+      "tags": [
+        "meat"
+      ],
       "data_source": "demo_simulated"
     },
     {
@@ -376,7 +384,9 @@
         }
       ],
       "allergens": [],
-      "tags": [],
+      "tags": [
+        "meat"
+      ],
       "data_source": "demo_simulated"
     },
     {
@@ -497,7 +507,9 @@
         }
       ],
       "allergens": [],
-      "tags": [],
+      "tags": [
+        "meat"
+      ],
       "data_source": "demo_simulated"
     },
     {

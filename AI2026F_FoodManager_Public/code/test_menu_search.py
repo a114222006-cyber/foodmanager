@@ -129,13 +129,33 @@ class TestMenuSearch(unittest.TestCase):
 
     def test_diet_options_and_invalid_filters(self):
         data = load_json(ROOT/"input/recipes.json")
-        for tag, count in [("meat",6),("vegetarian",14),("vegan",7)]:
+        for tag, count in [("meat",8),("vegetarian",17),("vegan",1)]:
             p = build_problem({"items":[],"as_of":"2026-12-12"},data,{"days":1,"required_tags":[tag]})
             self.assertEqual(len(p.recipes),count)
             self.assertTrue(all(tag in r.tags for r in p.recipes))
         for config in ({"excluded_food_codes":["appel"]},{"avoid_allergens":["unknown"]},{"required_tags":["unknown"]}):
             with self.assertRaises(ValueError):
                 build_problem({"items":[],"as_of":"2026-12-12"},data,config)
+
+    def test_shared_formal_catalog_and_search(self):
+        data = load_json(ROOT/"input/recipes.json")
+        self.assertEqual({r["recipe_id"] for r in data["recipes"]}, {f"R{i:03d}" for i in range(1,26)})
+        meat = {r["recipe_id"] for r in data["recipes"] if "meat" in r["tags"]}
+        self.assertEqual(meat, {"R005","R006","R011","R012","R013","R014","R015","R016"})
+        self.assertTrue(all(not ({"meat","vegetarian"} <= set(r["tags"])) for r in data["recipes"]))
+        config = load_json(ROOT/"input/search_config.json")
+        p = build_problem(load_json(ROOT/"output/search_demo_reasoning/reasoning_result.json"), data, config)
+        r = compare(p)
+        self.assertEqual(r["eligible_recipe_count"],25)
+        self.assertTrue(r["optimal_baseline_agreement"])
+        for result in r["results"]:
+            self.assertEqual(len(result["menu"]),3)
+            self.assertTrue(all(x["recipe_id"].startswith("R") for x in result["menu"]))
+        p = build_problem({"items": [], "as_of": "2026-12-12"}, data, {"days":1,"required_tags":["meat"],"avoid_allergens":["shellfish"]})
+        self.assertEqual(len(p.recipes),6)
+        p = build_problem({"items": [], "as_of": "2026-12-12"}, data, {"days":3,"required_tags":["vegan"]})
+        self.assertEqual(len(p.recipes),1)
+        self.assertIsNone(search(p,"A*").node)
 
     def test_10_no_duplicate_recipe_and_insufficient_count(self):
         p=fixture([], [recipe("1",{"a":1}),recipe("2",{"b":1})],days=3)

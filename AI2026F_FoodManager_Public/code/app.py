@@ -473,7 +473,7 @@ class FoodManager:
     def decision_tree_ready(self):
         """檢查決策樹輸入資料和必要套件是否存在。"""
         files = ("taste_raw.csv", "taste_clean_truth.csv", "recipe_features.csv",
-                 "recipes_decision_tree.json")
+                 "recipes.json")
         return all((self.root / "input" / f).is_file() for f in files) and all(
             has_module(name) for name in ("numpy", "pandas", "sklearn"))
 

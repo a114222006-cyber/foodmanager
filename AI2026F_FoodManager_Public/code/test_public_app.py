@@ -52,7 +52,23 @@ class TestPublicDemo(unittest.TestCase):
         self.assertEqual(r["body"]["rules_in_bank"],24)
         r=self.send("/api/search","POST",{"days":3},cookie,ORIGIN)
         self.assertEqual(r["status"],200)
-        self.assertEqual(r["body"]["results"][0]["total_cost"],60)
+        self.assertEqual(r["body"]["results"][0]["total_cost"],15200)
+        self.assertEqual(r["body"]["eligible_recipe_count"],25)
+        self.assertTrue(r["body"]["optimal_baseline_agreement"])
+        self.assertTrue(all(x["recipe_id"].startswith("R") for x in r["body"]["results"][0]["menu"]))
+        self.assertTrue(all(x["source_url"].startswith("https://") for x in r["body"]["results"][0]["menu"]))
+
+    def test_food_filters_share_catalog(self):
+        cookie=self.send()["cookie"]
+        recipes=self.send("/api/recipes",cookie=cookie)["body"]["recipes"]
+        self.assertEqual(len(recipes),25)
+        for tag,count in (("meat",8),("vegetarian",17),("vegan",1)):
+            r=self.send("/api/search","POST",{"days":1,"required_tags":[tag]},cookie,ORIGIN)
+            self.assertEqual(r["status"],200)
+            self.assertEqual(r["body"]["eligible_recipe_count"],count)
+            self.assertTrue(all(tag in next(x["tags"] for x in recipes if x["recipe_id"]==m["recipe_id"]) for m in r["body"]["results"][0]["menu"]))
+        r=self.send("/api/search","POST",{"days":3,"required_tags":["vegan"]},cookie,ORIGIN)
+        self.assertEqual(r["body"]["comparison_status"],"no_solution")
 
     def test_04_cross_origin_and_host_rejected(self):
         cookie=self.send()["cookie"]

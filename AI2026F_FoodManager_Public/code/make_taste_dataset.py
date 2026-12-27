@@ -39,8 +39,9 @@ clean.to_csv(INP/"taste_clean_truth.csv", index=False, encoding="utf-8-sig")
 raw = clean.copy()
 raw["liked"] = raw["liked"].astype(object)
 n = len(raw)
-pos_f, neg_f = ["1", "喜歡", "like", "Y"], ["0", "不喜歡", "dislike", "N"]
-raw["liked"] = [str(rng.choice(pos_f if v == 1 else neg_f, p=[.25,.35,.2,.2])) for v in clean["liked"]]
+# 保留同一亂數序列供重現原本其他欄位污染；輸出標籤統一用中文。
+_ = [rng.choice(4, p=[.25,.35,.2,.2]) for _ in clean["liked"]]
+raw["liked"] = clean["liked"].map({1:"喜歡",0:"不喜歡"})
 alias = {"西式": ["西餐", "Western"], "中式": ["中餐", "Chinese"]}
 for col in ("cuisine", "user_fav_cuisine"):
     for idx in rng.choice(n, int(.10*n), replace=False):
