@@ -1,7 +1,0 @@
-services:
-  - type: web
-    name: foodmanager-ai2026f
-    runtime: docker
-    plan: free
-    dockerfilePath: ./Dockerfile
-    healthCheckPath: /healthz
