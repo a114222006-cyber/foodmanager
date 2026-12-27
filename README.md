@@ -1,11 +1,11 @@
-- # 食在不浪費—AI 智慧食材效期管理與料理推薦系統
+# 食在不浪費—AI 智慧食材效期管理與料理推薦系統
 
-- **專案名稱：** AI2026F_FoodManager_Public
-- **課程：** AI2026F 人工智慧
-- **版本：** 1220完整初版（v3.1 修正版）
-- **更新日期：** 2026/12/27
-- **技術方向：** 非深度學習（Non-Deep Learning）
-- **正式網站：** [食在不浪費－FoodManager](https://foodmanager-nwem.onrender.com)
+- 專案名稱：AI2026F_FoodManager_Public
+- 課程：AI2026F 人工智慧
+- 版本：1220完整初版（v3.1 修正版）
+- 更新日期：2026/12/28
+- 技術方向：非深度學習（Non-Deep Learning）
+- 正式網站：[FoodManager](https://foodmanager-nwem.onrender.com)
 
 ## 1. 專題簡介
 
