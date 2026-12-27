@@ -1,0 +1,126 @@
+{
+  "description": "第二階段模擬庫存（10 批次，僅供測試）；以第一階段引擎實際推論，並非真實保存或可食性建議。",
+  "as_of": "2026-12-12",
+  "items": [
+    {
+      "id": "S001",
+      "food": "菠菜",
+      "quantity": 4,
+      "unit": "份",
+      "form": "fresh_whole",
+      "stored_days": 2,
+      "storage": "refrigerated",
+      "compartment": "蔬菜層",
+      "temperature_c": 4,
+      "proper_storage": true
+    },
+    {
+      "id": "S002",
+      "food": "蘋果",
+      "quantity": 2,
+      "unit": "顆",
+      "form": "fresh_whole",
+      "stored_days": 26,
+      "storage": "refrigerated",
+      "compartment": "水果層",
+      "temperature_c": 4,
+      "proper_storage": true
+    },
+    {
+      "id": "S003",
+      "food": "雞蛋",
+      "quantity": 4,
+      "unit": "顆",
+      "form": "raw_shell",
+      "stored_days": 19,
+      "storage": "refrigerated",
+      "compartment": "冷藏",
+      "temperature_c": 4,
+      "proper_storage": true
+    },
+    {
+      "id": "S004",
+      "food": "絞肉",
+      "quantity": 2,
+      "unit": "份",
+      "form": "raw_ground",
+      "stored_days": 0,
+      "storage": "refrigerated",
+      "compartment": "冷藏",
+      "temperature_c": 4,
+      "proper_storage": true
+    },
+    {
+      "id": "S005",
+      "food": "整塊肉",
+      "quantity": 1,
+      "unit": "份",
+      "form": "raw_cut",
+      "stored_days": 0,
+      "storage": "refrigerated",
+      "compartment": "冷藏",
+      "temperature_c": 4,
+      "proper_storage": true
+    },
+    {
+      "id": "S006",
+      "food": "紅蘿蔔",
+      "quantity": 3,
+      "unit": "根",
+      "form": "fresh_whole",
+      "stored_days": 12,
+      "storage": "refrigerated",
+      "compartment": "蔬菜層",
+      "temperature_c": 4,
+      "proper_storage": true
+    },
+    {
+      "id": "S007",
+      "food": "高麗菜",
+      "quantity": 3,
+      "unit": "份",
+      "form": "fresh_whole",
+      "stored_days": 5,
+      "storage": "refrigerated",
+      "compartment": "蔬菜層",
+      "temperature_c": 4,
+      "proper_storage": true
+    },
+    {
+      "id": "S008",
+      "food": "白花椰菜",
+      "quantity": 2,
+      "unit": "份",
+      "form": "fresh_whole",
+      "stored_days": 2,
+      "storage": "refrigerated",
+      "compartment": "蔬菜層",
+      "temperature_c": 4,
+      "proper_storage": true
+    },
+    {
+      "id": "S009",
+      "food": "葉萵苣",
+      "quantity": 1,
+      "unit": "份",
+      "form": "fresh_whole",
+      "stored_days": 1,
+      "storage": "refrigerated",
+      "compartment": "蔬菜層",
+      "temperature_c": 4,
+      "proper_storage": true
+    },
+    {
+      "id": "S010",
+      "food": "蘋果",
+      "quantity": 1,
+      "unit": "顆",
+      "form": "fresh_whole",
+      "stored_days": 2,
+      "storage": "refrigerated",
+      "compartment": "水果層",
+      "temperature_c": 4,
+      "proper_storage": true
+    }
+  ]
+}
