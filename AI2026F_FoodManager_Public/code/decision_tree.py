@@ -23,8 +23,10 @@ def encode(df, cols=None):
 
 def prep_raw(df):
     """原始：不做清理。標籤不是 1/0 者無法使用而丟棄；缺值數字補 -1、類別補 'nan'。"""
-    d = df[df.liked.isin(["1","0"])].copy()
-    d["y"] = d.liked.astype(int)
+    d = df.copy()
+    d["y"] = d.liked.map(lambda v: 1 if str(v).strip() in POS else (0 if str(v).strip() in NEG else np.nan))
+    d = d.dropna(subset=["y"]).copy()
+    d["y"] = d["y"].astype(int)
     for c in NUM: d[c] = pd.to_numeric(d[c], errors="coerce").fillna(-1)
     for c in CAT: d[c] = d[c].fillna("nan")
     return d
