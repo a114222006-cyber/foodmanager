@@ -1,27 +1,62 @@
-# 食在不浪費 — FoodManager 公開部署版
+# 食在不浪費—AI 智慧食材效期管理與料理推薦系統
 
-- 版本：1227 完整修正版（v3.1）（2026/12/27）
-- 正式網站：https://foodmanager-nwem.onrender.com
-- Render Root Directory：`AI2026F_FoodManager_Public`
-- 部署方式：Dockerfile（由 Gunicorn 啟動 `code/public_app.py`）
-- 健康檢查：`/healthz`
+- 專案名稱：AI2026F_FoodManager_Public
+- 課程：AI2026F 人工智慧
+- 版本：1220完整初版（v3.1 修正版）
+- 更新日期：2026/12/28
+- 技術方向：非深度學習（Non-Deep Learning）
+- 正式網站：[FoodManager](https://foodmanager-nwem.onrender.com)
 
-本資料夾保留公開展示需要的程式、示範資料、模型及網頁。效期規則庫維持 24 條，並合併最新食材狀態介面、照片格式與大圖自動縮小；移除食材登入的條碼操作介面。無適用規則或未確認保存條件時，不任意估算效期。
+## 專題簡介
 
-## 本次修正
+本專題整合食材庫存、影像辨識、效期推論、料理規劃、口味推薦及浪費分析，以人工智慧方法輔助減少食材浪費。
 
-料理規劃及口味推薦共用 input/recipes.json 的 25 道來源食譜；8 道葷食（含海鮮）及 17 道素食，其中 1 道為全素候選（未確認完整配料）。歷史 20 道示範資料僅保留於 input/recipes_demo.json 供演算法測試。本版已補蝦仁、麵包、吐司、麵粉、牛奶等主要食材，新增相應分類與過敏原標籤；本版新增食材依來源的克、毫升及個數計量；未知或未建模項目另列（不任意填 1 份）。R005 蝦仁 8–10 尾，依既有慣例取下限 8 尾；R006 蝦仁 50 克，豆腐原文 1 盒，規劃沿用 tofu／份並約定該食譜 1 份為 1 盒，庫存份量須相符；R008 萊姆 4 顆取皮屑，另備切角不估量。原組員既有數量未全面重新查核。仍不是完整採買清單。無新效期規則時不得任意推論。成本為量化點數（克／毫升 2 點、半茶匙 5 點、其他計件與原份量單位 200 點，再乘權重），不是價格，與舊版 76 不可直接比較。詳見上一層 UPDATE_NOTES.md。條碼前端已移除，pyzbar 與後端 API 僅為舊版相容保留；SVM 不受影響。
+本版為 **GitHub 與 Render 公開展示版**，與完整課堂版程式同步。保留網站運行所需的模型及示範資料；不包含原始與前處理訓練照片、特徵資料、私人庫存、報告、簡報及完整實驗輸出。請另保留完整課堂版供繳交及重訓。
 
-## 目錄
+## 系統功能
 
-- `code/`：Python 程式與公開版單元測試。
-- `input/`：規則庫及公開展示所需資料。
-- `output/`：已訓練 SVM 模型與示範分析結果。
-- `web/`：HTML、CSS、JavaScript。
-- `Dockerfile`、`render.yaml`、`requirements.txt`：部署設定與依賴。
+| AI 方法 | 應用 | 程式與資料 |
+| --- | --- | --- |
+| Rule Base | 24 條規則及來源 | input/rules.json |
+| Logic Reasoning | 前向推論、規則觸發順序 | code/forward_chaining.py |
+| Searching | 25 道食譜、料理規劃與成本比較 | code/menu_search.py |
+| SVM | 五類食材照片辨識 | code/predict_food.py |
+| Decision Tree | 模擬個人口味偏好分類 | code/decision_tree.py |
+| K-means | 模擬浪費紀錄分群 | code/kmeans_waste.py |
+| Linear Regression | 模擬消耗量預測 | code/linear_regression.py |
 
-## 部署
+規則庫與參考來源保存於 input/rules.json，推論無足夠事實或相符規則時不自行猜測期限。搜尋包含 A*、A*(h=0)、BFS、UCS 與 Greedy 比較，無解時明確顯示。SVM 採用既有已訓練模型，可辨識蘋果、番茄、雞蛋、洋蔥及檸檬；無須重新訓練即可使用。最新版網頁不再提供條碼操作。
 
-將整個 `AI2026F_FoodManager_Public` 資料夾放在 GitHub repository 的第一層，保留現有 Render Root Directory 設定。Commit 後部署最新版本。
+## 資料夾結構
 
-公開版不含食材原始訓練照片、完整前處理資料與依賴私有資料的整合測試。完整課堂繳交專案請另外保存。公開網站的庫存為匿名瀏覽器工作階段暫存，不能作為長期儲存。食材效期僅供課堂規劃參考，食品標示與實際安全條件優先。
+```text
+AI2026F_FoodManager_Public/
+├── code/
+│   ├── app.py
+│   ├── public_app.py
+│   ├── (AI 方法與訓練參考程式)
+│   └── web/ (HTML、CSS、JavaScript)
+├── library/
+├── input/
+├── output/
+├── doc/
+├── README.md
+├── requirements.txt
+├── Dockerfile
+└── render.yaml
+```
+
+## GitHub 與 Render
+
+保持既有 GitHub main 分支的 `AI2026F_FoodManager_Public/` 為部署目錄，不要重複套層。Render 使用現有服務，Root Directory 設為 `AI2026F_FoodManager_Public`，Dockerfile Path 為 `./Dockerfile`。完成上傳後才部署，不需要建立新服務。詳細步驟見 doc/readme.txt。
+
+公開展示記錄以暫存工作階段隔離，不提供持久保存或登入帳戶。效期為規劃估算，不能替代商品標示或食品安全判斷；影像分類不判斷食材是否變質。口味與浪費分析使用模擬資料。公開前確認資料及模型授權與小組同意。
+
+## 本機執行（選用）
+
+```bash
+python -m pip install -r requirements.txt
+python code/app.py
+```
+
+開啟 http://127.0.0.1:8000/。經測試的 Python 版本及套件見 requirements.txt；第三方依賴說明見 library/README.txt。完整課堂版包含 SVM 原始／前處理資料，公開版不支援重新訓練 SVM。

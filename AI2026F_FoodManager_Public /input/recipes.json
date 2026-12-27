@@ -1,0 +1,1361 @@
+{
+  "schema_version": 1,
+  "description": "料理規劃與口味推薦共用 25 道來源食譜（葷食 8 道、素食 17 道，含 1 道全素候選）。新增原料用量依可查來源，不再統一假設 1 份；未知量及部分未建模配料另列。原組員既有數量仍待完整核對。數量單位分開，不以重量猜測尾數；成本為課堂權重點數，不是金額。",
+  "unit_catalog": {
+    "spinach": {
+      "unit": "份",
+      "name": "菠菜",
+      "cost_factor": 200
+    },
+    "apple": {
+      "unit": "顆",
+      "name": "蘋果",
+      "cost_factor": 200
+    },
+    "egg": {
+      "unit": "顆",
+      "name": "雞蛋",
+      "cost_factor": 200
+    },
+    "ground_meat": {
+      "unit": "份",
+      "name": "絞肉",
+      "cost_factor": 200
+    },
+    "whole_cut_meat": {
+      "unit": "份",
+      "name": "整塊肉",
+      "cost_factor": 200
+    },
+    "carrot": {
+      "unit": "根",
+      "name": "紅蘿蔔",
+      "cost_factor": 200
+    },
+    "cabbage": {
+      "unit": "份",
+      "name": "高麗菜",
+      "cost_factor": 200
+    },
+    "cauliflower": {
+      "unit": "份",
+      "name": "白花椰菜",
+      "cost_factor": 200
+    },
+    "leaf_lettuce": {
+      "unit": "份",
+      "name": "葉萵苣",
+      "cost_factor": 200
+    },
+    "rice": {
+      "unit": "份",
+      "name": "米飯",
+      "cost_factor": 200
+    },
+    "tofu": {
+      "unit": "份",
+      "name": "豆腐",
+      "cost_factor": 200
+    },
+    "tomato": {
+      "unit": "顆",
+      "name": "番茄",
+      "cost_factor": 200
+    },
+    "onion": {
+      "unit": "顆",
+      "name": "洋蔥",
+      "cost_factor": 200
+    },
+    "lemon": {
+      "unit": "顆",
+      "name": "檸檬",
+      "cost_factor": 200
+    },
+    "noodles": {
+      "unit": "份",
+      "name": "麵條",
+      "cost_factor": 200
+    },
+    "shrimp": {
+      "name": "蝦仁",
+      "unit": "尾",
+      "cost_factor": 200
+    },
+    "bread_roll": {
+      "name": "全麥圓麵包",
+      "unit": "個",
+      "cost_factor": 200
+    },
+    "wholemeal_bread": {
+      "name": "全麥吐司",
+      "unit": "片",
+      "cost_factor": 200
+    },
+    "wheat_flour": {
+      "name": "麵粉",
+      "unit": "克",
+      "cost_factor": 2
+    },
+    "milk": {
+      "name": "牛奶",
+      "unit": "毫升",
+      "cost_factor": 2
+    },
+    "butter": {
+      "name": "奶油",
+      "unit": "克",
+      "cost_factor": 2
+    },
+    "yogurt": {
+      "name": "優格",
+      "unit": "克",
+      "cost_factor": 2
+    },
+    "cream": {
+      "name": "鮮奶油",
+      "unit": "毫升",
+      "cost_factor": 2
+    },
+    "sugar": {
+      "name": "砂糖",
+      "unit": "克",
+      "cost_factor": 2
+    },
+    "starch": {
+      "name": "太白粉",
+      "unit": "毫升",
+      "cost_factor": 2
+    },
+    "sesame": {
+      "name": "芝麻",
+      "unit": "份",
+      "cost_factor": 200
+    },
+    "stock": {
+      "name": "高湯",
+      "unit": "毫升",
+      "cost_factor": 2
+    },
+    "potato": {
+      "name": "馬鈴薯",
+      "unit": "克",
+      "cost_factor": 2
+    },
+    "bell_pepper": {
+      "name": "甜椒",
+      "unit": "顆",
+      "cost_factor": 200
+    },
+    "mayonnaise": {
+      "name": "美乃滋",
+      "unit": "克",
+      "cost_factor": 2
+    },
+    "breadcrumbs": {
+      "name": "麵包粉",
+      "unit": "克",
+      "cost_factor": 2
+    },
+    "mustard": {
+      "name": "芥末醬",
+      "unit": "半茶匙",
+      "cost_factor": 5
+    },
+    "lime": {
+      "name": "萊姆",
+      "unit": "顆",
+      "cost_factor": 200
+    },
+    "cooking_oil": {
+      "name": "食用油",
+      "unit": "毫升",
+      "cost_factor": 2
+    },
+    "baking_powder": {
+      "name": "泡打粉",
+      "unit": "克",
+      "cost_factor": 2
+    },
+    "tomato_paste": {
+      "name": "番茄糊",
+      "unit": "毫升",
+      "cost_factor": 2
+    },
+    "shrimp_weight": {
+      "name": "蝦仁（克）",
+      "unit": "克",
+      "canonical_food": "shrimp",
+      "cost_factor": 2
+    },
+    "sugar_volume": {
+      "name": "砂糖（容量）",
+      "unit": "毫升",
+      "canonical_food": "sugar",
+      "cost_factor": 2
+    },
+    "brown_sugar_volume": {
+      "name": "黑糖（容量）",
+      "unit": "毫升",
+      "canonical_food": "sugar",
+      "cost_factor": 2
+    },
+    "yogurt_volume": {
+      "name": "優格（容量）",
+      "unit": "毫升",
+      "canonical_food": "yogurt",
+      "cost_factor": 2
+    },
+    "baking_powder_volume": {
+      "name": "泡打粉（容量）",
+      "unit": "半茶匙",
+      "canonical_food": "baking_powder",
+      "cost_factor": 5
+    },
+    "self_raising_flour": {
+      "name": "自發麵粉",
+      "unit": "克",
+      "canonical_food": "wheat_flour",
+      "cost_factor": 2
+    }
+  },
+  "recipes": [
+    {
+      "recipe_id": "R001",
+      "name": "番茄蛋花湯",
+      "ingredients": [
+        {
+          "food_code": "tomato",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆（組員原始資料）"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 3,
+          "unit": "顆",
+          "source_amount": "3顆（組員原始資料）"
+        }
+      ],
+      "allergens": [
+        "egg"
+      ],
+      "tags": [
+        "中式",
+        "煮湯",
+        "vegetarian"
+      ],
+      "data_source": "https://health.udn.com/health/story/6036/4353262",
+      "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。",
+      "quantity_review": "original_group_data"
+    },
+    {
+      "recipe_id": "R002",
+      "name": "番茄豆腐湯",
+      "ingredients": [
+        {
+          "food_code": "tomato",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆（組員原始資料）"
+        },
+        {
+          "food_code": "tofu",
+          "quantity": 1,
+          "unit": "份",
+          "source_amount": "1份（組員原始資料）"
+        }
+      ],
+      "allergens": [
+        "soy"
+      ],
+      "tags": [
+        "中式",
+        "煮湯",
+        "vegetarian",
+        "vegan"
+      ],
+      "data_source": "https://health.tvbs.com.tw/nutrition/357813",
+      "planning_note": "已列食材番茄、豆腐；湯底和完整配料仍待確認，僅為全素候選。 本次未重新查核整道原始食譜，組員原始數量保留。",
+      "quantity_review": "original_group_data"
+    },
+    {
+      "recipe_id": "R003",
+      "name": "滑嫩番茄炒蛋",
+      "ingredients": [
+        {
+          "food_code": "tomato",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆（組員原始資料）"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 4,
+          "unit": "顆",
+          "source_amount": "4顆（組員原始資料）"
+        }
+      ],
+      "allergens": [
+        "egg"
+      ],
+      "tags": [
+        "中式",
+        "炒",
+        "vegetarian"
+      ],
+      "data_source": "https://health.tvbs.com.tw/life/327127",
+      "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。",
+      "quantity_review": "original_group_data"
+    },
+    {
+      "recipe_id": "R004",
+      "name": "番茄蛋麵包（Egg & Tomato Baps）",
+      "ingredients": [
+        {
+          "food_code": "tomato",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 4,
+          "unit": "顆",
+          "source_amount": "4顆"
+        },
+        {
+          "food_code": "bread_roll",
+          "quantity": 2,
+          "unit": "個",
+          "source_amount": "2個"
+        },
+        {
+          "food_code": "cooking_oil",
+          "quantity": 10,
+          "unit": "毫升",
+          "source_amount": "2 茶匙"
+        }
+      ],
+      "allergens": [
+        "egg",
+        "gluten"
+      ],
+      "tags": [
+        "西式",
+        "煎炒",
+        "vegetarian"
+      ],
+      "data_source": "https://www.bbcgoodfoodme.com/recipes/egg-tomato-baps",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "蒜 1 瓣、巴西里少量（未建模）"
+    },
+    {
+      "recipe_id": "R005",
+      "name": "蝦仁炒蛋",
+      "ingredients": [
+        {
+          "food_code": "tomato",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "shrimp",
+          "quantity": 8,
+          "unit": "尾",
+          "source_amount": "8–10 尾（依既有規劃慣例採下限 8 尾）"
+        },
+        {
+          "food_code": "sugar_volume",
+          "quantity": 5,
+          "unit": "毫升",
+          "source_amount": "1 茶匙"
+        }
+      ],
+      "allergens": [
+        "egg",
+        "shellfish"
+      ],
+      "tags": [
+        "中式",
+        "炒",
+        "meat"
+      ],
+      "data_source": "https://health.udn.com/health/story/6036/4934198",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。蝦仁保留原始 8–10 尾範圍，A* 依既有慣例採下限 8 尾。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "太白粉、鹽、蔥、蒜：少許；油：未列量"
+    },
+    {
+      "recipe_id": "R006",
+      "name": "茄汁蝦仁煨豆腐",
+      "ingredients": [
+        {
+          "food_code": "tomato",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "shrimp_weight",
+          "quantity": 50,
+          "unit": "克",
+          "source_amount": "50 克"
+        },
+        {
+          "food_code": "tofu",
+          "quantity": 1,
+          "unit": "份",
+          "source_amount": "1 盒（規劃沿用豆腐 1 份；本食譜以 1 盒計為 1 份）"
+        }
+      ],
+      "allergens": [
+        "shellfish",
+        "soy"
+      ],
+      "tags": [
+        "中式",
+        "燉煮",
+        "meat"
+      ],
+      "data_source": "https://health.udn.com/health/story/6033/5902982?from=udn-search_ch1005",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。已重新找到原來源，確認蝦仁 50 克；不以尾數猜測重量。豆腐用原庫存代碼 tofu、份作規劃單位；本食譜 1 份按來源 1 盒計，庫存登錄時須確認份量相符。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "金針菇：一半（來源未說明重量／包裝）；蔥、蒜：適量；蠔油：未列量"
+    },
+    {
+      "recipe_id": "R007",
+      "name": "焦糖蘋果煎餅（Pancakes with caramelised apples）",
+      "ingredients": [
+        {
+          "food_code": "apple",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "lemon",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "wheat_flour",
+          "quantity": 75,
+          "unit": "克",
+          "source_amount": "75克"
+        },
+        {
+          "food_code": "milk",
+          "quantity": 200,
+          "unit": "毫升",
+          "source_amount": "200毫升"
+        },
+        {
+          "food_code": "sugar_volume",
+          "quantity": 5,
+          "unit": "毫升",
+          "source_amount": "1 茶匙"
+        },
+        {
+          "food_code": "cooking_oil",
+          "quantity": 10,
+          "unit": "毫升",
+          "source_amount": "2 茶匙"
+        }
+      ],
+      "allergens": [
+        "dairy",
+        "egg",
+        "gluten"
+      ],
+      "tags": [
+        "西式",
+        "煎",
+        "vegetarian"
+      ],
+      "data_source": "https://www.nhs.uk/healthier-families/recipes/pancakes-with-caramelised-apples",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": ""
+    },
+    {
+      "recipe_id": "R008",
+      "name": "蘋果絲早午餐煎餅（Grated apple brunch pancakes）",
+      "ingredients": [
+        {
+          "food_code": "apple",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "self_raising_flour",
+          "quantity": 300,
+          "unit": "克",
+          "source_amount": "300克"
+        },
+        {
+          "food_code": "milk",
+          "quantity": 220,
+          "unit": "毫升",
+          "source_amount": "220毫升"
+        },
+        {
+          "food_code": "cream",
+          "quantity": 300,
+          "unit": "毫升",
+          "source_amount": "300毫升"
+        },
+        {
+          "food_code": "yogurt",
+          "quantity": 100,
+          "unit": "克",
+          "source_amount": "100克"
+        },
+        {
+          "food_code": "lime",
+          "quantity": 4,
+          "unit": "顆",
+          "source_amount": "4 顆（取皮屑）"
+        },
+        {
+          "food_code": "brown_sugar_volume",
+          "quantity": 90,
+          "unit": "毫升",
+          "source_amount": "2 + 4 湯匙"
+        },
+        {
+          "food_code": "baking_powder_volume",
+          "quantity": 2,
+          "unit": "半茶匙",
+          "source_amount": "1 茶匙"
+        },
+        {
+          "food_code": "cooking_oil",
+          "quantity": 30,
+          "unit": "毫升",
+          "source_amount": "2 湯匙"
+        }
+      ],
+      "allergens": [
+        "dairy",
+        "egg",
+        "gluten"
+      ],
+      "tags": [
+        "西式",
+        "煎",
+        "vegetarian"
+      ],
+      "data_source": "https://www.bbcgoodfoodme.com/recipes/grated-apple-brunch-pancakes-with-lime-brown-sugar-yogurt",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。來源明列 4 顆萊姆取皮屑，另備切角不估量。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "另備萊姆切角（未列量）"
+    },
+    {
+      "recipe_id": "R009",
+      "name": "檸檬煎餅（Squeezy-peasy lemon pancakes）",
+      "ingredients": [
+        {
+          "food_code": "lemon",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "wheat_flour",
+          "quantity": 125,
+          "unit": "克",
+          "source_amount": "125克"
+        },
+        {
+          "food_code": "milk",
+          "quantity": 300,
+          "unit": "毫升",
+          "source_amount": "300毫升"
+        },
+        {
+          "food_code": "sugar_volume",
+          "quantity": 10,
+          "unit": "毫升",
+          "source_amount": "2 茶匙"
+        },
+        {
+          "food_code": "cooking_oil",
+          "quantity": 10,
+          "unit": "毫升",
+          "source_amount": "2 茶匙"
+        }
+      ],
+      "allergens": [
+        "dairy",
+        "egg",
+        "gluten"
+      ],
+      "tags": [
+        "西式",
+        "煎",
+        "vegetarian"
+      ],
+      "data_source": "https://www.nhs.uk/healthier-families/recipes/easy-sugar-and-lemon-pancakes",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": ""
+    },
+    {
+      "recipe_id": "R010",
+      "name": "檸檬糖霜煎餅（Lemon drizzle pancakes）",
+      "ingredients": [
+        {
+          "food_code": "lemon",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "wheat_flour",
+          "quantity": 275,
+          "unit": "克",
+          "source_amount": "275克"
+        },
+        {
+          "food_code": "milk",
+          "quantity": 300,
+          "unit": "毫升",
+          "source_amount": "300毫升"
+        },
+        {
+          "food_code": "butter",
+          "quantity": 30,
+          "unit": "克",
+          "source_amount": "30克"
+        },
+        {
+          "food_code": "sugar_volume",
+          "quantity": 15,
+          "unit": "毫升",
+          "source_amount": "1 湯匙"
+        },
+        {
+          "food_code": "sugar",
+          "quantity": 75,
+          "unit": "克",
+          "source_amount": "糖霜用 75 克"
+        },
+        {
+          "food_code": "baking_powder_volume",
+          "quantity": 3,
+          "unit": "半茶匙",
+          "source_amount": "1½ 茶匙"
+        }
+      ],
+      "allergens": [
+        "dairy",
+        "egg",
+        "gluten"
+      ],
+      "tags": [
+        "西式",
+        "煎",
+        "vegetarian"
+      ],
+      "data_source": "https://www.tesco.com/recipes/en-GB/recipe/lemon-drizzle-pancakes",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "優格：佐食未列量；額外檸檬、選用罌粟籽"
+    },
+    {
+      "recipe_id": "R011",
+      "name": "芥末蘋果豬排（Mustardy pork & apples）",
+      "ingredients": [
+        {
+          "food_code": "whole_cut_meat",
+          "quantity": 4,
+          "unit": "份",
+          "source_amount": "4份（組員既有規劃單位）"
+        },
+        {
+          "food_code": "apple",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "onion",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "stock",
+          "quantity": 100,
+          "unit": "毫升",
+          "source_amount": "100毫升"
+        },
+        {
+          "food_code": "mustard",
+          "quantity": 4,
+          "unit": "半茶匙",
+          "source_amount": "2 茶匙"
+        },
+        {
+          "food_code": "cooking_oil",
+          "quantity": 15,
+          "unit": "毫升",
+          "source_amount": "1 湯匙"
+        }
+      ],
+      "allergens": [
+        "mustard"
+      ],
+      "tags": [
+        "西式",
+        "煎燉",
+        "meat"
+      ],
+      "data_source": "https://www.bbcgoodfoodme.com/recipes/mustardy-pork-and-apples",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "鼠尾草少量或乾燥鼠尾草 2 茶匙（未建模）"
+    },
+    {
+      "recipe_id": "R012",
+      "name": "瑞士汁洋蔥豬扒",
+      "ingredients": [
+        {
+          "food_code": "whole_cut_meat",
+          "quantity": 2,
+          "unit": "份",
+          "source_amount": "2份（組員原始資料）"
+        },
+        {
+          "food_code": "onion",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆（組員原始資料）"
+        }
+      ],
+      "allergens": [],
+      "tags": [
+        "西式",
+        "煎",
+        "meat"
+      ],
+      "data_source": "https://www.sundaykiss.com/?p=33401",
+      "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。",
+      "quantity_review": "original_group_data"
+    },
+    {
+      "recipe_id": "R013",
+      "name": "卡宴辣豬排",
+      "ingredients": [
+        {
+          "food_code": "whole_cut_meat",
+          "quantity": 3,
+          "unit": "份",
+          "source_amount": "3份（組員原始資料）"
+        },
+        {
+          "food_code": "onion",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆（組員原始資料）"
+        }
+      ],
+      "allergens": [],
+      "tags": [
+        "西式",
+        "煎",
+        "meat"
+      ],
+      "data_source": "https://blog.udn.com/didill1971/17682889",
+      "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。",
+      "quantity_review": "original_group_data"
+    },
+    {
+      "recipe_id": "R014",
+      "name": "洋蔥芥末豬排（Pork chops Lyonnaise）",
+      "ingredients": [
+        {
+          "food_code": "whole_cut_meat",
+          "quantity": 4,
+          "unit": "份",
+          "source_amount": "4份（組員既有規劃單位）"
+        },
+        {
+          "food_code": "onion",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "breadcrumbs",
+          "quantity": 50,
+          "unit": "克",
+          "source_amount": "50克"
+        },
+        {
+          "food_code": "butter",
+          "quantity": 40,
+          "unit": "克",
+          "source_amount": "40克"
+        },
+        {
+          "food_code": "mustard",
+          "quantity": 9,
+          "unit": "半茶匙",
+          "source_amount": "1½ 湯匙"
+        },
+        {
+          "food_code": "cooking_oil",
+          "quantity": 15,
+          "unit": "毫升",
+          "source_amount": "1 湯匙"
+        }
+      ],
+      "allergens": [
+        "dairy",
+        "gluten",
+        "mustard"
+      ],
+      "tags": [
+        "西式",
+        "煎",
+        "meat"
+      ],
+      "data_source": "https://www.bbcgoodfoodme.com/recipes/pork-chops-breadcrumbs/",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "百里香 6 枝（未建模）"
+    },
+    {
+      "recipe_id": "R015",
+      "name": "烤蔬菜豬排佐香草美乃滋（Pork chops with roasted veg and garlic herb mayo）",
+      "ingredients": [
+        {
+          "food_code": "whole_cut_meat",
+          "quantity": 2,
+          "unit": "份",
+          "source_amount": "2份（組員既有規劃單位）"
+        },
+        {
+          "food_code": "lemon",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "bell_pepper",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "potato",
+          "quantity": 500,
+          "unit": "克",
+          "source_amount": "500克"
+        },
+        {
+          "food_code": "mayonnaise",
+          "quantity": 50,
+          "unit": "克",
+          "source_amount": "50克"
+        },
+        {
+          "food_code": "cooking_oil",
+          "quantity": 30,
+          "unit": "毫升",
+          "source_amount": "2 湯匙"
+        }
+      ],
+      "allergens": [
+        "egg"
+      ],
+      "tags": [
+        "西式",
+        "烤",
+        "meat"
+      ],
+      "data_source": "https://www.tesco.com/recipes/en-GB/recipe/pork-chops-with-roasted-veg-and-garlic-herb-mayo",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "迷迭香 2 枝、蒜 4 瓣、細香蔥 15 克、巴西里 15 克（未建模）"
+    },
+    {
+      "recipe_id": "R016",
+      "name": "檸檬豬排（Pork chops with lemon）",
+      "ingredients": [
+        {
+          "food_code": "whole_cut_meat",
+          "quantity": 4,
+          "unit": "份",
+          "source_amount": "4份（組員原始資料）"
+        },
+        {
+          "food_code": "lemon",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆（組員原始資料）"
+        }
+      ],
+      "allergens": [],
+      "tags": [
+        "西式",
+        "煎",
+        "meat"
+      ],
+      "data_source": "https://thehappyfoodie.co.uk/recipes/pork-chops-with-lemon/",
+      "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。",
+      "quantity_review": "original_group_data"
+    },
+    {
+      "recipe_id": "R017",
+      "name": "菠菜蒸蛋",
+      "ingredients": [
+        {
+          "food_code": "spinach",
+          "quantity": 1,
+          "unit": "份",
+          "source_amount": "1份（組員既有規劃單位）"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 4,
+          "unit": "顆",
+          "source_amount": "4顆"
+        },
+        {
+          "food_code": "stock",
+          "quantity": 30,
+          "unit": "毫升",
+          "source_amount": "2 湯匙"
+        },
+        {
+          "food_code": "starch",
+          "quantity": 15,
+          "unit": "毫升",
+          "source_amount": "1 湯匙"
+        }
+      ],
+      "allergens": [
+        "egg",
+        "sesame"
+      ],
+      "tags": [
+        "中式",
+        "蒸",
+        "vegetarian"
+      ],
+      "data_source": "https://health.udn.com/health/story/6036/8408666",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。高湯成分不明，素食及過敏原請另確認。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "芝麻、食用油（未列量）"
+    },
+    {
+      "recipe_id": "R018",
+      "name": "紅蘿蔔煎蛋",
+      "ingredients": [
+        {
+          "food_code": "carrot",
+          "quantity": 1,
+          "unit": "根",
+          "source_amount": "1根（組員原始資料）"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 3,
+          "unit": "顆",
+          "source_amount": "3顆（組員原始資料）"
+        }
+      ],
+      "allergens": [
+        "egg"
+      ],
+      "tags": [
+        "中式",
+        "煎",
+        "vegetarian"
+      ],
+      "data_source": "https://www.foodnext.net/life/recipes/lunch/paper/4975372633",
+      "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。",
+      "quantity_review": "original_group_data"
+    },
+    {
+      "recipe_id": "R019",
+      "name": "半熟雙荷包蛋拌豆腐",
+      "ingredients": [
+        {
+          "food_code": "tofu",
+          "quantity": 1,
+          "unit": "份",
+          "source_amount": "1份（組員原始資料）"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆（組員原始資料）"
+        }
+      ],
+      "allergens": [
+        "egg",
+        "soy"
+      ],
+      "tags": [
+        "中式",
+        "煎拌",
+        "vegetarian"
+      ],
+      "data_source": "https://www.marieclaire.com.tw/beauty/health-fitness/61051",
+      "planning_note": "依組員原資料估算已列食材；請依來源確認未列其他原料、調味料及過敏原。 本次未重新查核整道原始食譜，組員原始數量保留。",
+      "quantity_review": "original_group_data"
+    },
+    {
+      "recipe_id": "R020",
+      "name": "西班牙洋蔥烘蛋（Spanish omelette）",
+      "ingredients": [
+        {
+          "food_code": "onion",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 6,
+          "unit": "顆",
+          "source_amount": "6顆"
+        },
+        {
+          "food_code": "potato",
+          "quantity": 500,
+          "unit": "克",
+          "source_amount": "500克"
+        },
+        {
+          "food_code": "cooking_oil",
+          "quantity": 60,
+          "unit": "毫升",
+          "source_amount": "4 湯匙"
+        }
+      ],
+      "allergens": [
+        "egg"
+      ],
+      "tags": [
+        "西式",
+        "煎烤",
+        "vegetarian"
+      ],
+      "data_source": "https://www.tesco.com/recipes/en-GB/recipe/spanish-omelette",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "紅椒粉 1 茶匙、辣椒碎 ½ 茶匙、鹽胡椒（未建模）"
+    },
+    {
+      "recipe_id": "R021",
+      "name": "香料胡蘿蔔蘋果瑪芬（Spiced carrot & apple muffins）",
+      "ingredients": [
+        {
+          "food_code": "apple",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "carrot",
+          "quantity": 1,
+          "unit": "根",
+          "source_amount": "1根"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "wheat_flour",
+          "quantity": 200,
+          "unit": "克",
+          "source_amount": "200克"
+        },
+        {
+          "food_code": "yogurt_volume",
+          "quantity": 100,
+          "unit": "毫升",
+          "source_amount": "100毫升"
+        },
+        {
+          "food_code": "cooking_oil",
+          "quantity": 100,
+          "unit": "毫升",
+          "source_amount": "100毫升"
+        }
+      ],
+      "allergens": [
+        "dairy",
+        "egg",
+        "gluten"
+      ],
+      "tags": [
+        "西式",
+        "烘焙",
+        "vegetarian"
+      ],
+      "data_source": "https://www.bbcgoodfoodme.com/recipes/spiced-carrot-apple-muffins/",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "蜂蜜 50 毫升、香草 1 茶匙、小蘇打 1 茶匙、綜合香料 1½ 茶匙、選用葡萄乾／堅果／種子（未建模）"
+    },
+    {
+      "recipe_id": "R022",
+      "name": "土耳其番茄炒蛋（Menemen）",
+      "ingredients": [
+        {
+          "food_code": "onion",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "tomato",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 4,
+          "unit": "顆",
+          "source_amount": "4顆"
+        },
+        {
+          "food_code": "bell_pepper",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "tomato_paste",
+          "quantity": 45,
+          "unit": "毫升",
+          "source_amount": "3 湯匙"
+        },
+        {
+          "food_code": "cooking_oil",
+          "quantity": 30,
+          "unit": "毫升",
+          "source_amount": "2 湯匙"
+        }
+      ],
+      "allergens": [
+        "egg"
+      ],
+      "tags": [
+        "中東",
+        "炒",
+        "vegetarian"
+      ],
+      "data_source": "https://www.themediterraneandish.com/menemen-recipe",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "另加油未列量；奧勒岡 ½ 茶匙、胡椒 1 茶匙；麵包可選（未建模）"
+    },
+    {
+      "recipe_id": "R023",
+      "name": "洋蔥番茄蛋佐全麥吐司（Eggs paprika）",
+      "ingredients": [
+        {
+          "food_code": "onion",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "tomato",
+          "quantity": 4,
+          "unit": "顆",
+          "source_amount": "4顆"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 4,
+          "unit": "顆",
+          "source_amount": "4顆"
+        },
+        {
+          "food_code": "wholemeal_bread",
+          "quantity": 4,
+          "unit": "片",
+          "source_amount": "4片"
+        },
+        {
+          "food_code": "cooking_oil",
+          "quantity": 10,
+          "unit": "毫升",
+          "source_amount": "2 茶匙"
+        }
+      ],
+      "allergens": [
+        "egg",
+        "gluten"
+      ],
+      "tags": [
+        "西式",
+        "煎炒",
+        "vegetarian"
+      ],
+      "data_source": "https://www.nhs.uk/healthier-families/recipes/eggs-paprika",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "紅椒粉 3 茶匙另加少許；胡椒少許（未建模）"
+    },
+    {
+      "recipe_id": "R024",
+      "name": "蘋果蛋糕（Apple Cake）",
+      "ingredients": [
+        {
+          "food_code": "apple",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 1,
+          "unit": "顆",
+          "source_amount": "1顆"
+        },
+        {
+          "food_code": "wheat_flour",
+          "quantity": 50,
+          "unit": "克",
+          "source_amount": "50克"
+        },
+        {
+          "food_code": "yogurt_volume",
+          "quantity": 30,
+          "unit": "毫升",
+          "source_amount": "2 湯匙"
+        },
+        {
+          "food_code": "butter",
+          "quantity": 40,
+          "unit": "克",
+          "source_amount": "40克"
+        },
+        {
+          "food_code": "sugar",
+          "quantity": 50,
+          "unit": "克",
+          "source_amount": "50克"
+        },
+        {
+          "food_code": "baking_powder",
+          "quantity": 2,
+          "unit": "克",
+          "source_amount": "2克"
+        }
+      ],
+      "allergens": [
+        "dairy",
+        "egg",
+        "gluten"
+      ],
+      "tags": [
+        "西式",
+        "烘焙",
+        "vegetarian"
+      ],
+      "data_source": "https://icook.tw/recipes/469503",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "蘭姆酒 30 毫升、香草 5 毫升、鹽 2 克、葡萄乾適量（未建模）"
+    },
+    {
+      "recipe_id": "R025",
+      "name": "蘋果派（Apple Pie）",
+      "ingredients": [
+        {
+          "food_code": "apple",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "egg",
+          "quantity": 2,
+          "unit": "顆",
+          "source_amount": "2顆"
+        },
+        {
+          "food_code": "wheat_flour",
+          "quantity": 100,
+          "unit": "克",
+          "source_amount": "100克"
+        },
+        {
+          "food_code": "butter",
+          "quantity": 110,
+          "unit": "克",
+          "source_amount": "110克"
+        },
+        {
+          "food_code": "sugar",
+          "quantity": 90,
+          "unit": "克",
+          "source_amount": "90克"
+        }
+      ],
+      "allergens": [
+        "dairy",
+        "egg",
+        "gluten"
+      ],
+      "tags": [
+        "西式",
+        "烘焙",
+        "vegetarian"
+      ],
+      "data_source": "https://icook.tw/recipes/238051",
+      "planning_note": "新增原料用量依來源；茶匙／湯匙以 5／15 毫升換算。 未建模項目請依原食譜確認，缺料清單並非完整採買清單。",
+      "quantity_review": "source_checked_added_ingredients",
+      "unquantified_ingredients": "水：一鍋（未換算）"
+    }
+  ]
+}
