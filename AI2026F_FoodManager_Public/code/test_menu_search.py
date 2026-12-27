@@ -127,6 +127,16 @@ class TestMenuSearch(unittest.TestCase):
         self.assertEqual(len(p.excluded_recipes),3)
         self.assertEqual(search(p,"A*").node.steps[0].recipe.recipe_id,"2")
 
+    def test_diet_options_and_invalid_filters(self):
+        data = load_json(ROOT/"input/recipes.json")
+        for tag, count in [("meat",6),("vegetarian",14),("vegan",7)]:
+            p = build_problem({"items":[],"as_of":"2026-12-12"},data,{"days":1,"required_tags":[tag]})
+            self.assertEqual(len(p.recipes),count)
+            self.assertTrue(all(tag in r.tags for r in p.recipes))
+        for config in ({"excluded_food_codes":["appel"]},{"avoid_allergens":["unknown"]},{"required_tags":["unknown"]}):
+            with self.assertRaises(ValueError):
+                build_problem({"items":[],"as_of":"2026-12-12"},data,config)
+
     def test_10_no_duplicate_recipe_and_insufficient_count(self):
         p=fixture([], [recipe("1",{"a":1}),recipe("2",{"b":1})],days=3)
         self.assertIsNone(search(p,"A*").node)

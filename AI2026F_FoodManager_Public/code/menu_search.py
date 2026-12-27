@@ -172,6 +172,15 @@ def build_problem(reasoning, recipe_data, config_raw):
     """讀取第一階段推論結果；排除已到期或未知期限批次，驗證單位與資料。"""
     config = load_config(config_raw)
     catalog = recipe_data["unit_catalog"]
+    unknown_food = config.excluded_food_codes - set(catalog)
+    if unknown_food:
+        raise ValueError("未知排除食材代碼：" + "、".join(sorted(unknown_food)))
+    known_tags = {"meat", "vegetarian", "vegan"} | {t for r in recipe_data["recipes"] for t in string_set(r["tags"], "tags")}
+    if config.required_tags - known_tags:
+        raise ValueError("未知飲食標籤：" + "、".join(sorted(config.required_tags - known_tags)))
+    known_allergens = {t for r in recipe_data["recipes"] for t in string_set(r["allergens"], "allergens")}
+    if config.avoid_allergens - known_allergens:
+        raise ValueError("食譜資料未提供此過敏原標籤，無法確認排除：" + "、".join(sorted(config.avoid_allergens - known_allergens)))
     recipes, excluded_recipes, recipe_ids = [], [], set()
     for raw in recipe_data["recipes"]:
         rid = raw["recipe_id"]
